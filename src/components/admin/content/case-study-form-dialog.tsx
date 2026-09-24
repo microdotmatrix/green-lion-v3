@@ -33,6 +33,7 @@ export function CaseStudyFormDialog({
   const isEditing = !!item;
   const { createMut, updateMut } = useCaseStudyMutations();
 
+  const [photoBusy, setPhotoBusy] = React.useState(false);
   const [formData, setFormData] = React.useState<CaseStudyFormData>({
     productName: "",
     brandName: "",
@@ -68,6 +69,7 @@ export function CaseStudyFormDialog({
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (photoBusy) return;
     if (!formData.image.trim()) {
       setImageError("A case study image is required.");
       return;
@@ -90,7 +92,12 @@ export function CaseStudyFormDialog({
   const error = createMut.error || updateMut.error;
 
   return (
-    <ResponsiveModal open={open} onOpenChange={onOpenChange}>
+    <ResponsiveModal
+      open={open}
+      onOpenChange={(next) => {
+        if (!photoBusy) onOpenChange(next);
+      }}
+    >
       <ResponsiveModalContent
         onInteractOutside={(event) => event.preventDefault()}
       >
@@ -152,6 +159,8 @@ export function CaseStudyFormDialog({
           </div>
           <div className="space-y-2">
             <ImageUpload
+              onUploadingChange={setPhotoBusy}
+              disabled={isLoading}
               label="Case Study Image *"
               value={formData.image}
               onChange={(url) => {
@@ -196,12 +205,19 @@ export function CaseStudyFormDialog({
             <Button
               type="button"
               variant="outline"
+              disabled={photoBusy}
               onClick={() => onOpenChange(false)}
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isLoading}>
-              {isLoading ? "Saving..." : isEditing ? "Update" : "Create"}
+            <Button type="submit" disabled={isLoading || photoBusy}>
+              {photoBusy
+                ? "Finish photo editing…"
+                : isLoading
+                  ? "Saving..."
+                  : isEditing
+                    ? "Update"
+                    : "Create"}
             </Button>
           </ResponsiveModalFooter>
         </form>

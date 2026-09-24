@@ -46,6 +46,7 @@ export function ProductFormDialog({
   const isEditing = !!productId;
   const { createProductMut, updateProductMut } = useProductMutations();
 
+  const [photoBusy, setPhotoBusy] = React.useState(false);
   const [formData, setFormData] = React.useState<ProductFormData>({
     sku: "",
     name: "",
@@ -109,6 +110,7 @@ export function ProductFormDialog({
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (photoBusy) return;
     const dataToSubmit = {
       ...formData,
       categoryId: formData.categoryId || undefined,
@@ -164,7 +166,12 @@ export function ProductFormDialog({
   const error = createProductMut.error || updateProductMut.error;
 
   return (
-    <ResponsiveModal open={open} onOpenChange={onOpenChange}>
+    <ResponsiveModal
+      open={open}
+      onOpenChange={(next) => {
+        if (!photoBusy) onOpenChange(next);
+      }}
+    >
       <ResponsiveModalContent
         className="sm:max-w-[600px]"
         onInteractOutside={(event) => event.preventDefault()}
@@ -189,10 +196,18 @@ export function ProductFormDialog({
         ) : isEditing ? (
           <Tabs defaultValue="basic">
             <TabsList className="w-full">
-              <TabsTrigger value="basic" className="flex-1">
+              <TabsTrigger
+                value="basic"
+                className="flex-1"
+                disabled={photoBusy}
+              >
                 Basic Info
               </TabsTrigger>
-              <TabsTrigger value="attributes" className="flex-1">
+              <TabsTrigger
+                value="attributes"
+                className="flex-1"
+                disabled={photoBusy}
+              >
                 Attributes
               </TabsTrigger>
             </TabsList>
@@ -280,6 +295,8 @@ export function ProductFormDialog({
                 </div>
 
                 <ImageUpload
+                  onUploadingChange={setPhotoBusy}
+                  disabled={isLoading}
                   label="Product Image"
                   value={formData.images[0] || ""}
                   onChange={(url) =>
@@ -424,12 +441,17 @@ export function ProductFormDialog({
                   <Button
                     type="button"
                     variant="outline"
+                    disabled={photoBusy}
                     onClick={() => onOpenChange(false)}
                   >
                     Cancel
                   </Button>
-                  <Button type="submit" disabled={isLoading}>
-                    {isLoading ? "Saving..." : "Update"}
+                  <Button type="submit" disabled={isLoading || photoBusy}>
+                    {photoBusy
+                      ? "Finish photo editing…"
+                      : isLoading
+                        ? "Saving..."
+                        : "Update"}
                   </Button>
                 </ResponsiveModalFooter>
               </form>
@@ -527,6 +549,8 @@ export function ProductFormDialog({
             </div>
 
             <ImageUpload
+              onUploadingChange={setPhotoBusy}
+              disabled={isLoading}
               label="Product Image"
               value={formData.images[0] || ""}
               onChange={(url) =>
@@ -671,12 +695,17 @@ export function ProductFormDialog({
               <Button
                 type="button"
                 variant="outline"
+                disabled={photoBusy}
                 onClick={() => onOpenChange(false)}
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isLoading}>
-                {isLoading ? "Saving..." : "Create"}
+              <Button type="submit" disabled={isLoading || photoBusy}>
+                {photoBusy
+                  ? "Finish photo editing…"
+                  : isLoading
+                    ? "Saving..."
+                    : "Create"}
               </Button>
             </ResponsiveModalFooter>
           </form>

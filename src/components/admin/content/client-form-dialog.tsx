@@ -33,6 +33,7 @@ export function ClientFormDialog({
   const isEditing = !!item;
   const { createMut, updateMut } = useClientMutations();
 
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [formData, setFormData] = useState<ClientFormData>({
     companyName: "",
     logoUrl: "",
@@ -65,6 +66,7 @@ export function ClientFormDialog({
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (photoBusy) return;
     if (!formData.logoUrl.trim()) {
       setLogoError("A client logo is required.");
       return;
@@ -86,7 +88,12 @@ export function ClientFormDialog({
   const isLoading = createMut.isPending || updateMut.isPending;
 
   return (
-    <ResponsiveModal open={open} onOpenChange={onOpenChange}>
+    <ResponsiveModal
+      open={open}
+      onOpenChange={(next) => {
+        if (!photoBusy) onOpenChange(next);
+      }}
+    >
       <ResponsiveModalContent
         onInteractOutside={(event) => event.preventDefault()}
       >
@@ -114,6 +121,8 @@ export function ClientFormDialog({
           </div>
           <div className="space-y-2">
             <ImageUpload
+              onUploadingChange={setPhotoBusy}
+              disabled={isLoading}
               label="Client Logo *"
               value={formData.logoUrl}
               onChange={(url) => {
@@ -170,12 +179,19 @@ export function ClientFormDialog({
             <Button
               type="button"
               variant="outline"
+              disabled={photoBusy}
               onClick={() => onOpenChange(false)}
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isLoading}>
-              {isLoading ? "Saving..." : isEditing ? "Update" : "Create"}
+            <Button type="submit" disabled={isLoading || photoBusy}>
+              {photoBusy
+                ? "Finish photo editing…"
+                : isLoading
+                  ? "Saving..."
+                  : isEditing
+                    ? "Update"
+                    : "Create"}
             </Button>
           </ResponsiveModalFooter>
         </form>

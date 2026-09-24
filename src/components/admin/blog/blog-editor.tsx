@@ -94,6 +94,7 @@ function BlogEditorInner({ mode, postId }: BlogEditorProps) {
   const [title, setTitle] = React.useState("");
   const [body, setBody] = React.useState("");
   const [excerpt, setExcerpt] = React.useState("");
+  const [photoBusy, setPhotoBusy] = React.useState(false);
   const [coverImageUrl, setCoverImageUrl] = React.useState("");
   const [categoryId, setCategoryId] = React.useState<string | undefined>(
     undefined,
@@ -116,6 +117,7 @@ function BlogEditorInner({ mode, postId }: BlogEditorProps) {
   }, [mode, existingPost]);
 
   const handleSave = () => {
+    if (photoBusy) return;
     const formData: BlogPostFormData = {
       title,
       body,
@@ -151,7 +153,7 @@ function BlogEditorInner({ mode, postId }: BlogEditorProps) {
               type="button"
               variant="destructive"
               onClick={() => setShowDeleteDialog(true)}
-              disabled={isDeleting || isSaving}
+              disabled={isDeleting || isSaving || photoBusy}
             >
               {isDeleting ? "Deleting..." : "Delete"}
             </Button>
@@ -165,9 +167,13 @@ function BlogEditorInner({ mode, postId }: BlogEditorProps) {
           <Button
             type="button"
             onClick={handleSave}
-            disabled={isSaving || isDeleting || !title.trim()}
+            disabled={isSaving || isDeleting || photoBusy || !title.trim()}
           >
-            {isSaving ? "Saving..." : "Save"}
+            {photoBusy
+              ? "Finish photo editing…"
+              : isSaving
+                ? "Saving..."
+                : "Save"}
           </Button>
         </div>
       </div>
@@ -256,6 +262,8 @@ function BlogEditorInner({ mode, postId }: BlogEditorProps) {
 
         {/* Cover image */}
         <ImageUpload
+          onUploadingChange={setPhotoBusy}
+          disabled={isSaving || isDeleting}
           value={coverImageUrl}
           onChange={setCoverImageUrl}
           label="Cover Image"

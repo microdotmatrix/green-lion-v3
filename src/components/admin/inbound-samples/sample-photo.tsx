@@ -1,12 +1,20 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { PhotoEditor } from "@/components/admin/photo-editor";
+import { photoAccept, validatePhoto } from "@/lib/admin-photo";
 import { useUploadThing } from "@/lib/uploadthing";
 
 const maxPhotos = 5;
-const maxPhotoSize = 4 * 1024 * 1024;
+
+interface PhotoSession {
+  sources: (File | string)[];
+  index: number;
+  photos: string[];
+  replaceIndex?: number;
+}
 
 export function SamplePhoto({
   value,
@@ -19,45 +27,56 @@ export function SamplePhoto({
   onUploadingChange: (uploading: boolean) => void;
   disabled: boolean;
 }) {
-  const [uploading, setUploading] = useState(false);
+  const [session, setSession] = useState<PhotoSession>();
+  const uploading = !!session;
   const { startUpload } = useUploadThing("imageUploader");
+  const mounted = useRef(false);
 
-  async function uploadPhotos(files: File[]) {
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      onUploadingChange(false);
+    };
+  }, [onUploadingChange]);
+
+  function editPhotos(files: File[]) {
+    if (disabled || session) return;
     if (files.length > maxPhotos - value.length) {
       toast.error(`You can add up to ${maxPhotos} photos in total.`);
       return;
     }
-    if (
-      files.some(
-        (file) => !file.type.startsWith("image/") || file.size > maxPhotoSize,
-      )
-    ) {
-      toast.error("Choose images no larger than 4 MB each.");
-      return;
-    }
-
-    setUploading(true);
-    onUploadingChange(true);
-    const photos = [...value];
     try {
-      // The shared image uploader accepts one file per request.
-      for (const file of files) {
-        const result = await startUpload([file]);
-        if (!result?.[0]?.ufsUrl)
-          throw new Error("A photo could not be uploaded. Please try again.");
-        photos.push(result[0].ufsUrl);
-        onChange([...photos]);
-      }
+      files.forEach(validatePhoto);
     } catch (error) {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "Photo upload failed. Please try again.",
+        error instanceof Error ? error.message : "Choose a valid photo.",
       );
-    } finally {
-      setUploading(false);
-      onUploadingChange(false);
+      return;
     }
+    setSession({ sources: files, index: 0, photos: [...value] });
+    onUploadingChange(true);
+  }
+
+  function finishEditing() {
+    setSession(undefined);
+    onUploadingChange(false);
+  }
+
+  async function savePhoto(file: File) {
+    if (!session || !mounted.current) return;
+    const result = await startUpload([file]);
+    if (!mounted.current) return;
+    if (!result?.[0]?.ufsUrl)
+      throw new Error("Photo upload failed. Your selection is ready to retry.");
+    const photos = [...session.photos];
+    if (session.replaceIndex !== undefined)
+      photos[session.replaceIndex] = result[0].ufsUrl;
+    else photos.push(result[0].ufsUrl);
+    onChange(photos);
+    if (session.index + 1 < session.sources.length)
+      setSession({ ...session, photos, index: session.index + 1 });
+    else finishEditing();
   }
 
   return (
@@ -100,6 +119,24 @@ export function SamplePhoto({
                   size="sm"
                   variant="outline"
                   disabled={disabled || uploading}
+                  aria-label={`Edit photo ${index + 1}`}
+                  onClick={() => {
+                    setSession({
+                      sources: [url],
+                      index: 0,
+                      photos: [...value],
+                      replaceIndex: index,
+                    });
+                    onUploadingChange(true);
+                  }}
+                >
+                  Edit
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={disabled || uploading}
                   aria-label={`Remove photo ${index + 1}`}
                   onClick={() =>
                     onChange(value.filter((photo) => photo !== url))
@@ -112,23 +149,39 @@ export function SamplePhoto({
           ))}
         </div>
       )}
+      {session && (
+        <PhotoEditor
+          key={session.index}
+          source={session.sources[session.index]}
+          defaultShape={
+            session.replaceIndex === undefined ? "square" : "original"
+          }
+          position={
+            session.sources.length > 1
+              ? `${session.index + 1} of ${session.sources.length}`
+              : undefined
+          }
+          onSave={savePhoto}
+          onCancel={finishEditing}
+        />
+      )}
       <Input
         id="sample-photo"
         type="file"
-        accept="image/*"
+        accept={photoAccept}
         multiple
         disabled={disabled || uploading || value.length >= maxPhotos}
         aria-describedby="sample-photo-help"
         onChange={(event) => {
           const files = Array.from(event.target.files ?? []);
           event.target.value = "";
-          if (files.length) void uploadPhotos(files);
+          if (files.length) editPhotos(files);
         }}
       />
       <FieldDescription id="sample-photo-help" aria-live="polite">
         {uploading
-          ? "Uploading photos…"
-          : `${value.length} of ${maxPhotos} photos. The first photo is primary. Each image can be up to 4 MB.`}
+          ? "Finish editing or cancel before saving the sample. Completed photos are kept."
+          : `${value.length} of ${maxPhotos} photos. The first photo is primary. HEIC supported, up to 30 MB each. Photos are cropped and optimized before upload.`}
       </FieldDescription>
     </Field>
   );

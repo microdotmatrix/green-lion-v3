@@ -252,7 +252,7 @@ function SampleEditor({
                 {saving
                   ? "Saving…"
                   : uploading
-                    ? "Uploading photos…"
+                    ? "Finish photo editing…"
                     : sample
                       ? "Save changes"
                       : "Receive sample"}

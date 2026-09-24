@@ -33,6 +33,7 @@ export function CategoryFormDialog({
   const isEditing = !!category;
   const { createMut, updateMut } = useCategoryMutations();
 
+  const [photoBusy, setPhotoBusy] = React.useState(false);
   const [formData, setFormData] = React.useState<CategoryFormData>({
     name: "",
     description: "",
@@ -60,6 +61,7 @@ export function CategoryFormDialog({
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (photoBusy) return;
     try {
       if (isEditing && category) {
         await updateMut.mutateAsync({ id: category.id, data: formData });
@@ -77,12 +79,19 @@ export function CategoryFormDialog({
   const error = createMut.error || updateMut.error;
 
   return (
-    <ResponsiveModal open={open} onOpenChange={onOpenChange}>
+    <ResponsiveModal
+      open={open}
+      onOpenChange={(next) => {
+        if (!photoBusy) onOpenChange(next);
+      }}
+    >
       <ResponsiveModalContent
         onInteractOutside={(event) => event.preventDefault()}
       >
         <ResponsiveModalHeader>
-          <ResponsiveModalTitle>{isEditing ? "Edit Category" : "Create Category"}</ResponsiveModalTitle>
+          <ResponsiveModalTitle>
+            {isEditing ? "Edit Category" : "Create Category"}
+          </ResponsiveModalTitle>
           <ResponsiveModalDescription>
             {isEditing
               ? "Update the category details below."
@@ -130,6 +139,8 @@ export function CategoryFormDialog({
           </div>
 
           <ImageUpload
+            onUploadingChange={setPhotoBusy}
+            disabled={isLoading}
             label="Category Image"
             value={formData.imageUrl}
             onChange={(url) =>
@@ -162,12 +173,19 @@ export function CategoryFormDialog({
             <Button
               type="button"
               variant="outline"
+              disabled={photoBusy}
               onClick={() => onOpenChange(false)}
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isLoading}>
-              {isLoading ? "Saving..." : isEditing ? "Update" : "Create"}
+            <Button type="submit" disabled={isLoading || photoBusy}>
+              {photoBusy
+                ? "Finish photo editing…"
+                : isLoading
+                  ? "Saving..."
+                  : isEditing
+                    ? "Update"
+                    : "Create"}
             </Button>
           </ResponsiveModalFooter>
         </form>

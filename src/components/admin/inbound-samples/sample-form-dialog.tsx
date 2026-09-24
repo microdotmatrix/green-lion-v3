@@ -157,7 +157,7 @@ export function SampleFormDialog({
             </Button>
             <Button type="submit" disabled={busy}>
               {uploading
-                ? "Uploading photos…"
+                ? "Finish photo editing…"
                 : createMutation.isPending
                   ? "Creating…"
                   : "Create Sample"}

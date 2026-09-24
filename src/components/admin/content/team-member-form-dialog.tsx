@@ -41,6 +41,7 @@ export function TeamMemberFormDialog({
   const isEditing = !!item;
   const { createMut, updateMut } = useTeamMemberMutations();
 
+  const [photoBusy, setPhotoBusy] = React.useState(false);
   const [formData, setFormData] = React.useState<TeamMemberFormData>(emptyForm);
   const [photoError, setPhotoError] = React.useState("");
 
@@ -64,6 +65,7 @@ export function TeamMemberFormDialog({
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (photoBusy) return;
     try {
       if (isEditing && item) {
         await updateMut.mutateAsync({ id: item.id, data: formData });
@@ -81,7 +83,12 @@ export function TeamMemberFormDialog({
   const error = createMut.error || updateMut.error;
 
   return (
-    <ResponsiveModal open={open} onOpenChange={onOpenChange}>
+    <ResponsiveModal
+      open={open}
+      onOpenChange={(next) => {
+        if (!photoBusy) onOpenChange(next);
+      }}
+    >
       <ResponsiveModalContent
         className="sm:max-w-[600px]"
         onInteractOutside={(event) => event.preventDefault()}
@@ -134,6 +141,8 @@ export function TeamMemberFormDialog({
 
           <div className="space-y-2">
             <ImageUpload
+              onUploadingChange={setPhotoBusy}
+              disabled={isLoading}
               label="Photo"
               value={formData.photoUrl}
               onChange={(url) => {
@@ -179,12 +188,19 @@ export function TeamMemberFormDialog({
             <Button
               type="button"
               variant="outline"
+              disabled={photoBusy}
               onClick={() => onOpenChange(false)}
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isLoading}>
-              {isLoading ? "Saving..." : isEditing ? "Update" : "Create"}
+            <Button type="submit" disabled={isLoading || photoBusy}>
+              {photoBusy
+                ? "Finish photo editing…"
+                : isLoading
+                  ? "Saving..."
+                  : isEditing
+                    ? "Update"
+                    : "Create"}
             </Button>
           </ResponsiveModalFooter>
         </form>
