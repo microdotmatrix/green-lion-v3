@@ -61,40 +61,44 @@ export function SampleFormFields({
           Only manufacturer and part number are required.
         </FieldDescription>
         <FieldGroup>
-          <Field data-invalid={!!fieldErrors.manufacturer}>
-            <FieldLabel htmlFor="manufacturer">Manufacturer *</FieldLabel>
-            <Input
-              id="manufacturer"
-              value={form.manufacturer}
-              required
-              maxLength={200}
-              aria-invalid={!!fieldErrors.manufacturer}
-              aria-describedby={
-                fieldErrors.manufacturer ? "manufacturer-error" : undefined
-              }
-              onChange={(event) => setField("manufacturer", event.target.value)}
-            />
-            <FieldError id="manufacturer-error">
-              {fieldErrors.manufacturer}
-            </FieldError>
-          </Field>
-          <Field data-invalid={!!fieldErrors.partNumber}>
-            <FieldLabel htmlFor="part-number">Part number *</FieldLabel>
-            <Input
-              id="part-number"
-              value={form.partNumber}
-              required
-              maxLength={200}
-              aria-invalid={!!fieldErrors.partNumber}
-              aria-describedby={
-                fieldErrors.partNumber ? "part-number-error" : undefined
-              }
-              onChange={(event) => setField("partNumber", event.target.value)}
-            />
-            <FieldError id="part-number-error">
-              {fieldErrors.partNumber}
-            </FieldError>
-          </Field>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field data-invalid={!!fieldErrors.manufacturer}>
+              <FieldLabel htmlFor="manufacturer">Manufacturer *</FieldLabel>
+              <Input
+                id="manufacturer"
+                value={form.manufacturer}
+                required
+                maxLength={200}
+                aria-invalid={!!fieldErrors.manufacturer}
+                aria-describedby={
+                  fieldErrors.manufacturer ? "manufacturer-error" : undefined
+                }
+                onChange={(event) =>
+                  setField("manufacturer", event.target.value)
+                }
+              />
+              <FieldError id="manufacturer-error">
+                {fieldErrors.manufacturer}
+              </FieldError>
+            </Field>
+            <Field data-invalid={!!fieldErrors.partNumber}>
+              <FieldLabel htmlFor="part-number">Part number *</FieldLabel>
+              <Input
+                id="part-number"
+                value={form.partNumber}
+                required
+                maxLength={200}
+                aria-invalid={!!fieldErrors.partNumber}
+                aria-describedby={
+                  fieldErrors.partNumber ? "part-number-error" : undefined
+                }
+                onChange={(event) => setField("partNumber", event.target.value)}
+              />
+              <FieldError id="part-number-error">
+                {fieldErrors.partNumber}
+              </FieldError>
+            </Field>
+          </div>
           <div className="grid gap-5 sm:grid-cols-2">
             <Field>
               <FieldLabel htmlFor="capacity">Capacity</FieldLabel>
@@ -159,7 +163,7 @@ export function SampleFormFields({
             </Select>
             <FieldDescription>
               Mark Evaluated when testing is complete, then record the final
-              decision on the sample details page.
+              decision below.
             </FieldDescription>
           </Field>
           <Field>

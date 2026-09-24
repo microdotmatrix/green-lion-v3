@@ -9,12 +9,17 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   sampleEvidenceChanged,
   sampleInputSchema,
+  sampleStatusLabels,
   type InboundSample,
   type SampleInput,
 } from "@/lib/inbound-samples";
 import { sampleDate, sampleRequest } from "./api";
-import { SamplePhoto } from "./sample-photo";
+import { SampleDecision } from "./sample-decision";
+import { SampleEditorBar } from "./sample-editor-bar";
 import { SampleFormFields, sampleFields } from "./sample-form-fields";
+import { SampleGallery } from "./sample-gallery";
+
+const formId = "sample-editor-form";
 
 export function SampleDetailPage({
   sampleId,
@@ -33,10 +38,15 @@ export function SampleDetailPage({
       <div
         role="status"
         aria-label="Loading sample"
-        className="flex flex-col gap-6"
+        className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] lg:gap-10"
       >
-        <Skeleton className="h-12 w-64" />
-        <Skeleton className="h-96 w-full" />
+        <Skeleton className="aspect-square w-full" />
+        <div className="flex flex-col gap-6">
+          <Skeleton className="h-9 w-64" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-32 w-full" />
+        </div>
       </div>
     );
   if (sampleId && query.isError)
@@ -185,20 +195,40 @@ function SampleEditor({
   }
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6">
-      <div>
-        <Button asChild variant="link" className="px-0">
-          <a href="/admin/inbound-samples">Back to inbound samples</a>
-        </Button>
+    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-6">
+      <SampleEditorBar
+        sample={sample}
+        formId={formId}
+        dirty={dirty}
+        saving={saving}
+        uploading={uploading}
+      />
+      <header className="flex flex-col gap-3">
         <h1 className="text-3xl font-bold tracking-tight">
           {sample ? sample.partNumber : "Receive a sample"}
         </h1>
-        <p className="text-muted-foreground">
-          {sample
-            ? `${sample.manufacturer} · Received ${sampleDate(sample.createdAt)} by ${sample.uploaderName}`
-            : "Start with the manufacturer and part number. Add a photo and specs as available."}
-        </p>
-      </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p className="text-muted-foreground">
+            {sample
+              ? `${sample.manufacturer} · Received ${sampleDate(sample.createdAt)} by ${sample.uploaderName}`
+              : "Start with the manufacturer and part number. Add a photo and specs as available."}
+          </p>
+          {sample && (
+            <div className="flex flex-wrap gap-2">
+              <Badge variant="secondary">
+                {sampleStatusLabels[sample.status]}
+              </Badge>
+              <Badge variant={sample.approved === true ? "default" : "outline"}>
+                {sample.approved == null
+                  ? "Awaiting decision"
+                  : sample.approved
+                    ? "Approved"
+                    : "Not approved"}
+              </Badge>
+            </div>
+          )}
+        </div>
+      </header>
       {error && (
         <Alert variant="destructive">
           <AlertTitle>Could not save changes</AlertTitle>
@@ -215,13 +245,9 @@ function SampleEditor({
           </AlertDescription>
         </Alert>
       )}
-      <form onSubmit={save} className="flex flex-col gap-8">
-        <fieldset
-          disabled={saving}
-          className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"
-        >
-          <legend className="sr-only">Sample details</legend>
-          <SamplePhoto
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] lg:gap-10 xl:gap-14">
+        <div className="lg:sticky lg:top-12 lg:max-h-[calc(100svh-10rem)] lg:max-w-[calc((100svh-18rem)/1.2)] lg:overflow-y-auto lg:pr-1">
+          <SampleGallery
             value={
               form.imageUrl ? [form.imageUrl, ...form.additionalImageUrls] : []
             }
@@ -229,128 +255,41 @@ function SampleEditor({
             onUploadingChange={setUploading}
             disabled={saving}
           />
-          <FieldGroup>
-            <SampleFormFields
-              form={form}
-              fieldErrors={fieldErrors}
-              setField={setField}
-              disabled={saving}
-            />
-            {sample?.approved !== null &&
-              sample?.approved !== undefined &&
-              dirty && (
-                <Alert>
-                  <AlertTitle>A fresh review will be needed</AlertTitle>
-                  <AlertDescription>
-                    Saving changes to this sample clears its previous approval
-                    decision.
-                  </AlertDescription>
-                </Alert>
-              )}
-            <div className="flex flex-wrap items-center gap-3">
-              <Button type="submit" disabled={busy || (!!sample && !dirty)}>
-                {saving
-                  ? "Saving…"
-                  : uploading
-                    ? "Finish photo editing…"
-                    : sample
-                      ? "Save changes"
-                      : "Receive sample"}
-              </Button>
-              {sample && (
-                <span
-                  className="text-sm text-muted-foreground"
-                  aria-live="polite"
-                >
-                  {dirty ? "Unsaved changes" : "All changes saved"}
-                </span>
-              )}
-            </div>
-          </FieldGroup>
-        </fieldset>
-      </form>
-      <section
-        aria-labelledby="final-approval"
-        className="flex flex-col gap-4 border-t pt-6"
-      >
-        <div className="flex flex-wrap items-center gap-3">
-          <h2 id="final-approval" className="text-xl font-semibold">
-            Final approval
-          </h2>
-          <Badge variant={sample?.approved === true ? "default" : "outline"}>
-            {sample?.approved == null
-              ? "Awaiting decision"
-              : sample.approved
-                ? "Approved"
-                : "Not approved"}
-          </Badge>
         </div>
-        {sample?.reviewerName && sample.reviewedAt ? (
-          <p className="text-sm">
-            {sample.reviewerName}{" "}
-            {sample.approved ? "approved" : "did not approve"} this sample on{" "}
-            {sampleDate(sample.reviewedAt)}.
-          </p>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            {!sample
-              ? "Save the sample first."
-              : dirty
-                ? "Save your changes before recording a decision."
-                : sample.status !== "evaluated"
-                  ? "Complete testing and save the status as Evaluated to record a decision."
-                  : `Your decision will be recorded as ${reviewerName}.`}
-          </p>
-        )}
-        <div className="flex flex-wrap gap-3">
-          <Button
-            type="button"
-            disabled={
-              !sample ||
-              busy ||
-              dirty ||
-              sample.status !== "evaluated" ||
-              sample.approved === true
-            }
-            onClick={() => persistReview(true)}
-          >
-            Yes, approve
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={
-              !sample ||
-              busy ||
-              dirty ||
-              sample.status !== "evaluated" ||
-              sample.approved === false
-            }
-            onClick={() => persistReview(false)}
-          >
-            No, do not approve
-          </Button>
-          {sample?.approved != null && (
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={busy || dirty}
-              onClick={() => persistReview(null)}
-            >
-              Clear decision
-            </Button>
-          )}
+        <div className="flex flex-col gap-10">
+          <form id={formId} onSubmit={save}>
+            <fieldset disabled={saving} className="min-w-0">
+              <legend className="sr-only">Sample details</legend>
+              <FieldGroup>
+                <SampleFormFields
+                  form={form}
+                  fieldErrors={fieldErrors}
+                  setField={setField}
+                  disabled={saving}
+                />
+                {sample?.approved !== null &&
+                  sample?.approved !== undefined &&
+                  dirty && (
+                    <Alert>
+                      <AlertTitle>A fresh review will be needed</AlertTitle>
+                      <AlertDescription>
+                        Saving changes to this sample clears its previous
+                        approval decision.
+                      </AlertDescription>
+                    </Alert>
+                  )}
+              </FieldGroup>
+            </fieldset>
+          </form>
+          <SampleDecision
+            sample={sample}
+            reviewerName={reviewerName}
+            dirty={dirty}
+            busy={busy}
+            onDecide={(approved) => void persistReview(approved)}
+          />
         </div>
-        <p className="text-sm text-muted-foreground">
-          Approved samples are ready for manual catalog entry. Full product
-          specifications are added in Products.
-        </p>
-        {sample?.approved === true && (
-          <Button asChild variant="outline" className="w-fit">
-            <a href="/admin/products">Open Products</a>
-          </Button>
-        )}
-      </section>
+      </div>
     </div>
   );
 }

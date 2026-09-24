@@ -1,83 +1,20 @@
-import { useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PhotoEditor } from "@/components/admin/photo-editor";
-import { photoAccept, validatePhoto } from "@/lib/admin-photo";
-import { useUploadThing } from "@/lib/uploadthing";
+import { photoAccept } from "@/lib/admin-photo";
+import { maxPhotos, usePhotoSession } from "./use-photo-session";
 
-const maxPhotos = 5;
-
-interface PhotoSession {
-  sources: (File | string)[];
-  index: number;
-  photos: string[];
-  replaceIndex?: number;
-}
-
-export function SamplePhoto({
-  value,
-  onChange,
-  onUploadingChange,
-  disabled,
-}: {
+// Compact photo list used inside the "receive a sample" drawer.
+export function SamplePhoto(props: {
   value: string[];
   onChange: (urls: string[]) => void;
   onUploadingChange: (uploading: boolean) => void;
   disabled: boolean;
 }) {
-  const [session, setSession] = useState<PhotoSession>();
-  const uploading = !!session;
-  const { startUpload } = useUploadThing("imageUploader");
-  const mounted = useRef(false);
-
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      onUploadingChange(false);
-    };
-  }, [onUploadingChange]);
-
-  function editPhotos(files: File[]) {
-    if (disabled || session) return;
-    if (files.length > maxPhotos - value.length) {
-      toast.error(`You can add up to ${maxPhotos} photos in total.`);
-      return;
-    }
-    try {
-      files.forEach(validatePhoto);
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Choose a valid photo.",
-      );
-      return;
-    }
-    setSession({ sources: files, index: 0, photos: [...value] });
-    onUploadingChange(true);
-  }
-
-  function finishEditing() {
-    setSession(undefined);
-    onUploadingChange(false);
-  }
-
-  async function savePhoto(file: File) {
-    if (!session || !mounted.current) return;
-    const result = await startUpload([file]);
-    if (!mounted.current) return;
-    if (!result?.[0]?.ufsUrl)
-      throw new Error("Photo upload failed. Your selection is ready to retry.");
-    const photos = [...session.photos];
-    if (session.replaceIndex !== undefined)
-      photos[session.replaceIndex] = result[0].ufsUrl;
-    else photos.push(result[0].ufsUrl);
-    onChange(photos);
-    if (session.index + 1 < session.sources.length)
-      setSession({ ...session, photos, index: session.index + 1 });
-    else finishEditing();
-  }
+  const { value } = props;
+  const photos = usePhotoSession(props);
+  const { session, uploading, locked } = photos;
 
   return (
     <Field>
@@ -106,10 +43,8 @@ export function SamplePhoto({
                     type="button"
                     size="sm"
                     variant="ghost"
-                    disabled={disabled || uploading}
-                    onClick={() =>
-                      onChange([url, ...value.filter((photo) => photo !== url)])
-                    }
+                    disabled={locked}
+                    onClick={() => photos.makePrimary(index)}
                   >
                     Make primary
                   </Button>
@@ -118,17 +53,9 @@ export function SamplePhoto({
                   type="button"
                   size="sm"
                   variant="outline"
-                  disabled={disabled || uploading}
+                  disabled={locked}
                   aria-label={`Edit photo ${index + 1}`}
-                  onClick={() => {
-                    setSession({
-                      sources: [url],
-                      index: 0,
-                      photos: [...value],
-                      replaceIndex: index,
-                    });
-                    onUploadingChange(true);
-                  }}
+                  onClick={() => photos.editPhoto(index)}
                 >
                   Edit
                 </Button>
@@ -136,11 +63,9 @@ export function SamplePhoto({
                   type="button"
                   size="sm"
                   variant="outline"
-                  disabled={disabled || uploading}
+                  disabled={locked}
                   aria-label={`Remove photo ${index + 1}`}
-                  onClick={() =>
-                    onChange(value.filter((photo) => photo !== url))
-                  }
+                  onClick={() => photos.removePhoto(index)}
                 >
                   Remove
                 </Button>
@@ -161,8 +86,8 @@ export function SamplePhoto({
               ? `${session.index + 1} of ${session.sources.length}`
               : undefined
           }
-          onSave={savePhoto}
-          onCancel={finishEditing}
+          onSave={photos.savePhoto}
+          onCancel={photos.finishEditing}
         />
       )}
       <Input
@@ -170,12 +95,12 @@ export function SamplePhoto({
         type="file"
         accept={photoAccept}
         multiple
-        disabled={disabled || uploading || value.length >= maxPhotos}
+        disabled={locked || value.length >= maxPhotos}
         aria-describedby="sample-photo-help"
         onChange={(event) => {
           const files = Array.from(event.target.files ?? []);
           event.target.value = "";
-          if (files.length) editPhotos(files);
+          photos.addPhotos(files);
         }}
       />
       <FieldDescription id="sample-photo-help" aria-live="polite">
