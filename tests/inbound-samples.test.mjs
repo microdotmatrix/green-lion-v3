@@ -28,6 +28,19 @@ test("inbound sample API and database workflow", async (t) => {
     "CREATE TABLE \"user\" (id text PRIMARY KEY); INSERT INTO \"user\" VALUES ('uploader'), ('reviewer');",
   );
   await client.exec(await readFile("drizzle/0011_inbound_samples.sql", "utf8"));
+  const legacy = await client.query(
+    "INSERT INTO inbound_samples (manufacturer, part_number, uploader_name, image_url) VALUES ('Legacy', 'OLD', 'Mike', 'https://example.com/old.jpg') RETURNING id",
+  );
+  await client.exec(await readFile("drizzle/0012_milky_thing.sql", "utf8"));
+  const migrated = await client.query(
+    "SELECT image_url, additional_image_urls FROM inbound_samples WHERE id = $1",
+    [legacy.rows[0].id],
+  );
+  assert.equal(migrated.rows[0].image_url, "https://example.com/old.jpg");
+  assert.deepEqual(migrated.rows[0].additional_image_urls, []);
+  await client.query("DELETE FROM inbound_samples WHERE id = $1", [
+    legacy.rows[0].id,
+  ]);
   const bundle = await build({
     stdin: {
       contents: `export * as collection from './src/pages/api/admin/inbound-samples/index.ts'; export * as item from './src/pages/api/admin/inbound-samples/[id].ts'; export * as review from './src/pages/api/admin/inbound-samples/[id]/review.ts'; export * as validation from './src/lib/inbound-samples.ts';`,
@@ -95,6 +108,9 @@ test("inbound sample API and database workflow", async (t) => {
     voltage: "3.7 V",
     notes: "Incoming device",
     imageUrl: "https://example.com/sample.jpg",
+    additionalImageUrls: [1, 2, 3, 4].map(
+      (number) => `https://example.com/sample-${number}.jpg`,
+    ),
   };
   const fields = (value) =>
     Object.fromEntries(
@@ -136,10 +152,27 @@ test("inbound sample API and database workflow", async (t) => {
   await t.test(
     "validates inputs and rejects forged attribution and decisions",
     async () => {
+      assert.deepEqual(
+        validation.sampleInputSchema.parse({
+          ...input,
+          additionalImageUrls: undefined,
+        }).additionalImageUrls,
+        [],
+      );
       for (const body of [
         { ...input, manufacturer: "  " },
         { ...input, partNumber: "" },
         { ...input, imageUrl: "javascript:alert(1)" },
+        {
+          ...input,
+          additionalImageUrls: [
+            ...input.additionalImageUrls,
+            "https://example.com/sixth.jpg",
+          ],
+        },
+        { ...input, additionalImageUrls: [input.imageUrl] },
+        { ...input, additionalImageUrls: ["javascript:alert(1)"] },
+        { ...input, imageUrl: "" },
         { ...input, uploadedBy: "reviewer" },
         { ...input, approved: true },
         { ...input, status: "approved" },
@@ -173,6 +206,8 @@ test("inbound sample API and database workflow", async (t) => {
       assert.equal(sample.uploaderName, "Mike");
       assert.equal(sample.approved, null);
       assert.equal(sample.version, 1);
+      assert.equal(sample.imageUrl, input.imageUrl);
+      assert.deepEqual(sample.additionalImageUrls, input.additionalImageUrls);
       assert.equal((await call(item.GET)).data.partNumber, input.partNumber);
     },
   );
@@ -286,6 +321,39 @@ test("inbound sample API and database workflow", async (t) => {
           })
         ).status,
         409,
+      );
+    },
+  );
+  await t.test(
+    "changing the primary photo preserves all five and clears the review",
+    async () => {
+      sample = (
+        await call(review.POST, {
+          body: { approved: true, version: sample.version },
+          locals: reviewer,
+        })
+      ).data;
+      const nextPrimary = sample.additionalImageUrls[2];
+      const remaining = [
+        sample.imageUrl,
+        ...sample.additionalImageUrls.filter((url) => url !== nextPrimary),
+      ];
+      const result = await call(item.PUT, {
+        body: {
+          ...fields(sample),
+          imageUrl: nextPrimary,
+          additionalImageUrls: remaining,
+          version: sample.version,
+        },
+      });
+      assert.equal(result.status, 200);
+      sample = result.data;
+      assert.equal(sample.imageUrl, nextPrimary);
+      assert.deepEqual(sample.additionalImageUrls, remaining);
+      assert.equal(sample.approved, null);
+      assert.equal(
+        (await call(collection.GET)).data.samples[0].imageUrl,
+        nextPrimary,
       );
     },
   );

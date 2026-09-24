@@ -38,6 +38,10 @@ export const inboundSamples = pgTable(
     manufacturer: text("manufacturer").notNull(),
     partNumber: text("part_number").notNull(),
     imageUrl: text("image_url").notNull().default(""),
+    additionalImageUrls: jsonb("additional_image_urls")
+      .$type<string[]>()
+      .notNull()
+      .default([]),
     capacity: text("capacity").notNull().default(""),
     voltage: text("voltage").notNull().default(""),
     notes: text("notes").notNull().default(""),

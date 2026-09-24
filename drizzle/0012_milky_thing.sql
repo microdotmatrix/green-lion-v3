@@ -1,0 +1,1 @@
+ALTER TABLE "inbound_samples" ADD COLUMN "additional_image_urls" jsonb DEFAULT '[]'::jsonb NOT NULL;

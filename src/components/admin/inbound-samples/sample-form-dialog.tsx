@@ -77,6 +77,19 @@ export function SampleFormDialog({
     setFieldErrors((current) => ({ ...current, [key]: undefined }));
   }
 
+  function setPhotos(photos: string[]) {
+    setForm((current) => ({
+      ...current,
+      imageUrl: photos[0] ?? "",
+      additionalImageUrls: photos.slice(1),
+    }));
+    setFieldErrors((current) => ({
+      ...current,
+      imageUrl: undefined,
+      additionalImageUrls: undefined,
+    }));
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -101,7 +114,7 @@ export function SampleFormDialog({
         <ResponsiveModalHeader>
           <ResponsiveModalTitle>New Sample</ResponsiveModalTitle>
           <ResponsiveModalDescription>
-            Record a manufacturer sample with a photo and basic specs.
+            Record a manufacturer sample with up to five photos and basic specs.
           </ResponsiveModalDescription>
         </ResponsiveModalHeader>
         <form onSubmit={submit} className="flex flex-col gap-6">
@@ -116,8 +129,12 @@ export function SampleFormDialog({
             <legend className="sr-only">Sample details</legend>
             <FieldGroup>
               <SamplePhoto
-                value={form.imageUrl}
-                onChange={(value) => setField("imageUrl", value)}
+                value={
+                  form.imageUrl
+                    ? [form.imageUrl, ...form.additionalImageUrls]
+                    : []
+                }
+                onChange={setPhotos}
                 onUploadingChange={setUploading}
                 disabled={createMutation.isPending}
               />
@@ -140,7 +157,7 @@ export function SampleFormDialog({
             </Button>
             <Button type="submit" disabled={busy}>
               {uploading
-                ? "Uploading photo…"
+                ? "Uploading photos…"
                 : createMutation.isPending
                   ? "Creating…"
                   : "Create Sample"}

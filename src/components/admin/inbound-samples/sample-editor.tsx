@@ -95,6 +95,19 @@ function SampleEditor({
     setFieldErrors((current) => ({ ...current, [key]: undefined }));
   }
 
+  function setPhotos(photos: string[]) {
+    setForm((current) => ({
+      ...current,
+      imageUrl: photos[0] ?? "",
+      additionalImageUrls: photos.slice(1),
+    }));
+    setFieldErrors((current) => ({
+      ...current,
+      imageUrl: undefined,
+      additionalImageUrls: undefined,
+    }));
+  }
+
   async function persistReview(approved: boolean | null) {
     if (!sample || busy || dirty) return;
     setSaving(true);
@@ -209,8 +222,10 @@ function SampleEditor({
         >
           <legend className="sr-only">Sample details</legend>
           <SamplePhoto
-            value={form.imageUrl}
-            onChange={(value) => setField("imageUrl", value)}
+            value={
+              form.imageUrl ? [form.imageUrl, ...form.additionalImageUrls] : []
+            }
+            onChange={setPhotos}
             onUploadingChange={setUploading}
             disabled={saving}
           />
@@ -237,7 +252,7 @@ function SampleEditor({
                 {saving
                   ? "Saving…"
                   : uploading
-                    ? "Uploading photo…"
+                    ? "Uploading photos…"
                     : sample
                       ? "Save changes"
                       : "Receive sample"}

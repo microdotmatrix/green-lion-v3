@@ -30,6 +30,7 @@ export function sampleFields(sample?: InboundSample): SampleInput {
     manufacturer: sample?.manufacturer ?? "",
     partNumber: sample?.partNumber ?? "",
     imageUrl: sample?.imageUrl ?? "",
+    additionalImageUrls: sample?.additionalImageUrls ?? [],
     capacity: sample?.capacity ?? "",
     voltage: sample?.voltage ?? "",
     notes: sample?.notes ?? "",

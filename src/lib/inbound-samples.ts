@@ -14,33 +14,45 @@ export const sampleStatusLabels: Record<SampleStatus, string> = {
   evaluated: "Evaluated",
 };
 
+const sampleImageUrlSchema = z
+  .string()
+  .trim()
+  .max(2048)
+  .url()
+  .refine(
+    (value) => /^https?:\/\//i.test(value),
+    "Use an HTTP or HTTPS image URL",
+  );
+
 export const sampleInputSchema = z
   .object({
     manufacturer: z.string().trim().min(1, "Manufacturer is required").max(200),
     partNumber: z.string().trim().min(1, "Part number is required").max(200),
-    imageUrl: z
-      .union([
-        z.literal(""),
-        z
-          .string()
-          .trim()
-          .max(2048)
-          .url()
-          .refine(
-            (value) => /^https?:\/\//i.test(value),
-            "Use an HTTP or HTTPS image URL",
-          ),
-      ])
-      .default(""),
+    imageUrl: z.union([z.literal(""), sampleImageUrlSchema]).default(""),
+    additionalImageUrls: z
+      .array(sampleImageUrlSchema)
+      .max(4, "Use no more than five photos")
+      .default([]),
     capacity: z.string().trim().max(200).default(""),
     voltage: z.string().trim().max(200).default(""),
     notes: z.string().trim().max(10000).default(""),
     testingNotes: z.string().trim().max(10000).default(""),
     status: z.enum(sampleStatuses).default("received"),
   })
-  .strict();
+  .strict()
+  .refine(
+    ({ imageUrl, additionalImageUrls }) =>
+      additionalImageUrls.length === 0 || !!imageUrl,
+    { path: ["additionalImageUrls"], message: "Choose a primary photo" },
+  )
+  .refine(
+    ({ imageUrl, additionalImageUrls }) =>
+      new Set([imageUrl, ...additionalImageUrls].filter(Boolean)).size ===
+      (imageUrl ? 1 : 0) + additionalImageUrls.length,
+    { path: ["additionalImageUrls"], message: "Each photo must be unique" },
+  );
 
-export const sampleUpdateSchema = sampleInputSchema.extend({
+export const sampleUpdateSchema = sampleInputSchema.safeExtend({
   version: z.number().int().positive(),
 });
 export const sampleReviewSchema = z
@@ -89,7 +101,14 @@ export function sampleEvidenceChanged(
   next: SampleInput,
 ): boolean {
   return (Object.keys(sampleInputSchema.shape) as (keyof SampleInput)[]).some(
-    (key) => current[key] !== next[key],
+    (key) =>
+      key === "additionalImageUrls"
+        ? current.additionalImageUrls.length !==
+            next.additionalImageUrls.length ||
+          current.additionalImageUrls.some(
+            (url, index) => url !== next.additionalImageUrls[index],
+          )
+        : current[key] !== next[key],
   );
 }
 
