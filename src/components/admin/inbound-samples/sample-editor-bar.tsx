@@ -20,7 +20,7 @@ export function SampleEditorBar({
   const busy = saving || uploading;
   return (
     <div className="sticky -top-3 z-10 -mx-3 -mt-3 border-b bg-background px-3 sm:-top-4 sm:-mx-4 sm:-mt-4 sm:px-4 md:-top-6 md:-mx-6 md:-mt-6 md:px-6">
-      <div className="mx-auto flex h-14 max-w-7xl items-center gap-3">
+      <div className="flex h-14 w-full items-center gap-3">
         <Button asChild variant="ghost" size="icon-sm">
           <a href="/admin/inbound-samples" aria-label="Back to inbound samples">
             <ArrowLeft aria-hidden />

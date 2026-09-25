@@ -38,7 +38,7 @@ export function SampleDetailPage({
       <div
         role="status"
         aria-label="Loading sample"
-        className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] lg:gap-10"
+        className="grid w-full grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,44rem)_minmax(0,52rem)] lg:gap-10"
       >
         <Skeleton className="aspect-square w-full" />
         <div className="flex flex-col gap-6">
@@ -195,7 +195,7 @@ function SampleEditor({
   }
 
   return (
-    <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-6">
+    <div className="flex w-full min-w-0 flex-col gap-6">
       <SampleEditorBar
         sample={sample}
         formId={formId}
@@ -245,8 +245,8 @@ function SampleEditor({
           </AlertDescription>
         </Alert>
       )}
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] lg:gap-10 xl:gap-14">
-        <div className="lg:sticky lg:top-12 lg:max-h-[calc(100svh-10rem)] lg:max-w-[calc((100svh-18rem)/1.2)] lg:overflow-y-auto lg:pr-1">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,11fr)_minmax(0,13fr)] lg:gap-10 xl:gap-14 min-[112.5rem]:grid-cols-[minmax(0,11fr)_minmax(0,13fr)_minmax(0,7fr)]">
+        <div className="lg:sticky lg:top-12 lg:row-span-2 lg:max-h-[calc(100svh-10rem)] lg:max-w-[min(44rem,(100svh-18rem)/1.2)] lg:overflow-y-auto lg:pr-1 min-[112.5rem]:row-span-1">
           <SampleGallery
             value={
               form.imageUrl ? [form.imageUrl, ...form.additionalImageUrls] : []
@@ -256,31 +256,31 @@ function SampleEditor({
             disabled={saving}
           />
         </div>
-        <div className="flex flex-col gap-10">
-          <form id={formId} onSubmit={save}>
-            <fieldset disabled={saving} className="min-w-0">
-              <legend className="sr-only">Sample details</legend>
-              <FieldGroup>
-                <SampleFormFields
-                  form={form}
-                  fieldErrors={fieldErrors}
-                  setField={setField}
-                  disabled={saving}
-                />
-                {sample?.approved !== null &&
-                  sample?.approved !== undefined &&
-                  dirty && (
-                    <Alert>
-                      <AlertTitle>A fresh review will be needed</AlertTitle>
-                      <AlertDescription>
-                        Saving changes to this sample clears its previous
-                        approval decision.
-                      </AlertDescription>
-                    </Alert>
-                  )}
-              </FieldGroup>
-            </fieldset>
-          </form>
+        <form id={formId} onSubmit={save} className="lg:max-w-[52rem]">
+          <fieldset disabled={saving} className="min-w-0">
+            <legend className="sr-only">Sample details</legend>
+            <FieldGroup>
+              <SampleFormFields
+                form={form}
+                fieldErrors={fieldErrors}
+                setField={setField}
+                disabled={saving}
+              />
+              {sample?.approved !== null &&
+                sample?.approved !== undefined &&
+                dirty && (
+                  <Alert>
+                    <AlertTitle>A fresh review will be needed</AlertTitle>
+                    <AlertDescription>
+                      Saving changes to this sample clears its previous approval
+                      decision.
+                    </AlertDescription>
+                  </Alert>
+                )}
+            </FieldGroup>
+          </fieldset>
+        </form>
+        <div className="lg:col-start-2 lg:max-w-[52rem] min-[112.5rem]:sticky min-[112.5rem]:top-12 min-[112.5rem]:col-start-3 min-[112.5rem]:row-start-1 min-[112.5rem]:max-w-[24rem]">
           <SampleDecision
             sample={sample}
             reviewerName={reviewerName}
