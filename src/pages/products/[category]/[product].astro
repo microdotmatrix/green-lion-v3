@@ -1,4 +1,5 @@
 ---
+import { metaDescription as toMetaDescription } from "@/lib/seo/meta-description";
 import Layout from "@/layouts/default.astro";
 import { buttonVariants } from "@/components/ui/button";
 import { SITE } from "@/lib/config";
@@ -90,10 +91,7 @@ const prodAttrs = await db
 const primaryImage = productData.images?.[0];
 
 // Per-entity SEO
-const metaDescription = productData.description
-  .replace(/\s+/g, " ")
-  .trim()
-  .slice(0, 160);
+const metaDescription = toMetaDescription(productData.description);
 
 const absoluteImages = (productData.images ?? [])
   .map((src) => {
