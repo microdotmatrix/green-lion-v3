@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { delimiter, join, resolve } from "node:path";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 import { readMigrationFiles } from "drizzle-orm/migrator";
@@ -41,6 +44,13 @@ async function history(client) {
 }
 
 test("migration numbering, timestamps and snapshot ancestry are consistent", async () => {
+  const files = (await readdir("drizzle")).filter((name) =>
+    name.endsWith(".sql"),
+  );
+  assert.deepEqual(
+    files.sort(),
+    journal.map((entry) => entry.tag + ".sql"),
+  );
   let previous = "00000000-0000-0000-0000-000000000000";
   for (const [index, item] of journal.entries()) {
     const prefix = String(index).padStart(4, "0");
@@ -116,4 +126,39 @@ test("a mismatched schema is not marked as migrated and an existing sequence nev
       .next,
     14800,
   );
+});
+
+test("help and custom migration targets bypass the default database", async (t) => {
+  const folder = await mkdtemp(join(tmpdir(), "gli-migration-"));
+  const file = join(folder, "drizzle.config.cjs");
+  const url = join(folder, "test-db");
+  t.after(() => rm(folder, { recursive: true, force: true }));
+  const options = {
+    dialect: "postgresql",
+    driver: "pglite",
+    out: "./drizzle",
+    dbCredentials: { url },
+  };
+  await writeFile(file, "module.exports = " + JSON.stringify(options));
+  for (const args of [["--help"], ["--config", file]]) {
+    const result = spawnSync(
+      process.execPath,
+      ["scripts/migrate.mjs", ...args],
+      {
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          PATH: resolve("node_modules/.bin") + delimiter + process.env.PATH,
+          DATABASE_URL: "invalid-default-url",
+        },
+      },
+    );
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+  }
+  const client = new PGlite(url);
+  try {
+    assert.equal((await history(client)).length, migrations.length);
+  } finally {
+    await client.close();
+  }
 });
