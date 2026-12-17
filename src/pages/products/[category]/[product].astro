@@ -11,12 +11,20 @@ import {
   productAttributes,
   products,
 } from "@/lib/db/schema";
-import { categoryNameToSlug } from "@/lib/products/slug";
+import { categoryNameToSlug, productPath } from "@/lib/products/slug";
 import { setPublicPageCache } from "@/lib/http/cache";
 import { eq, and, sql } from "drizzle-orm";
 
 const categorySlug = Astro.params.category;
-const productParam = Astro.params.product;
+// Decode the original URL segment once, including reserved characters in SKUs.
+let productParam: string;
+try {
+  productParam = decodeURIComponent(
+    Astro.url.pathname.replace(/\/+$/, "").split("/").pop() ?? "",
+  );
+} catch {
+  return new Response(null, { status: 404 });
+}
 
 if (!categorySlug || !productParam) {
   return Astro.redirect("/products");
@@ -37,6 +45,7 @@ const [productRow] = await db
   .select({
     id: products.id,
     sku: products.sku,
+    seo: products.seo,
     name: products.name,
     description: products.description,
     images: products.images,
@@ -57,8 +66,9 @@ if (!productRow) {
   return Astro.redirect(`/products/${categorySlug}`);
 }
 
+const { seo, ...product } = productRow;
 const productData = {
-  ...productRow,
+  ...product,
   categoryName: categoryData.name,
 };
 
@@ -89,6 +99,7 @@ const prodAttrs = await db
   .where(eq(productAttributes.productId, productData.id));
 
 const primaryImage = productData.images?.[0];
+const path = productPath(categorySlug, productData.sku);
 
 // Per-entity SEO
 const metaDescription = toMetaDescription(productData.description);
@@ -110,10 +121,9 @@ const lowestTierPrice = tiers.reduce<number | null>((min, tier) => {
 }, null);
 
 const productJsonLd = {
-  "@context": "https://schema.org",
   "@type": "Product",
   name: productData.name,
-  description: metaDescription,
+  description: productData.description,
   sku: productData.sku,
   ...(absoluteImages.length ? { image: absoluteImages } : {}),
   category: productData.categoryName,
@@ -136,7 +146,15 @@ const productJsonLd = {
   title={productData.name}
   description={metaDescription}
   ogImage={primaryImage ?? undefined}
-  jsonLd={productJsonLd}
+  seo={seo}
+  canonicalPath={path}
+  entity={productJsonLd}
+  breadcrumbs={[
+    { name: "Home", path: "/" },
+    { name: "Products", path: "/products" },
+    { name: categoryData.name, path: `/products/${categorySlug}` },
+    { name: productData.name, path },
+  ]}
 >
   <section class="bg-gradient-to-b from-secondary to-background">
     <div class="content">

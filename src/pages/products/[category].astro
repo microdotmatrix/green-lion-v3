@@ -2,6 +2,8 @@
 import ProductSearch from "@/components/catalog/product-search.tsx";
 import Layout from "@/layouts/default.astro";
 import { buttonVariants } from "@/components/ui/button";
+import { categoryNameToSlug } from "@/lib/products/slug";
+import { metaDescription } from "@/lib/seo/meta-description";
 import { SITE } from "@/lib/config";
 import { db } from "@/lib/db";
 import {
@@ -20,15 +22,7 @@ const slug = Astro.params.category as string;
 const [categoryData] = await db
   .select()
   .from(categories)
-  .then((rows) =>
-    rows.filter(
-      (c) =>
-        c.name
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/(^-|-$)/g, "") === slug,
-    ),
-  );
+  .then((rows) => rows.filter((c) => categoryNameToSlug(c.name) === slug));
 
 if (!categoryData) {
   return Astro.redirect("/products");
@@ -123,25 +117,22 @@ const attributeFilters = catAttrs.map((attr) => ({
   options: attr.activeOptions || attr.options || [],
 }));
 
-// Compute category slug (same logic as getStaticPaths)
-const categorySlug = categoryData.name
-  .toLowerCase()
-  .replace(/[^a-z0-9]+/g, "-")
-  .replace(/(^-|-$)/g, "");
-
-// Per-entity SEO
-const metaDescription = (
-  categoryData.description?.trim() ||
-  `Browse ${categoryData.name} products from ${SITE.title}.`
-)
-  .replace(/\s+/g, " ")
-  .slice(0, 160);
+const categorySlug = categoryNameToSlug(categoryData.name);
+const description =
+  metaDescription(categoryData.description) ||
+  `Browse ${categoryData.name} products from ${SITE.title}.`;
 ---
 
 <Layout
   title={categoryData.name}
-  description={metaDescription}
+  description={description}
   ogImage={categoryData.imageUrl ?? undefined}
+  seo={categoryData.seo}
+  breadcrumbs={[
+    { name: "Home", path: "/" },
+    { name: "Products", path: "/products" },
+    { name: categoryData.name, path: `/products/${categorySlug}` },
+  ]}
 >
   <section class="category-header">
     <div class="content">

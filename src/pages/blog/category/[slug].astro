@@ -64,6 +64,7 @@ const currentPath = Astro.url.pathname;
 ---
 
 <Layout
+  seo={category.seo}
   title={`${category.name} | Blog`}
   description={`Blog posts in the ${category.name} category`}
 >

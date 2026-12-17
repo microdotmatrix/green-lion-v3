@@ -14,51 +14,79 @@ import {
   getEffectiveGlobalSeo,
   resolveSocialImageHref,
 } from "@/lib/seo/global-seo";
-import type { MetaJsonLd } from "@/components/layout/meta.astro";
+import { parseFaq, type PageSeo } from "@/lib/seo/page-seo";
+import { getStaticPageSeo } from "@/lib/seo/static-pages";
+import {
+  breadcrumbList,
+  faqPage,
+  type Breadcrumb,
+} from "@/lib/seo/structured-data";
+import { formatCanonicalURL } from "@/lib/utils";
 
 interface Props {
   title: string;
   description?: string;
   ogImage?: string;
   robotsContent?: string;
-  /** Per-entity structured data (e.g. Product). Overrides the default WebPage/Organization graph. */
-  jsonLd?: MetaJsonLd;
+  seo?: PageSeo | null;
+  canonicalPath?: string;
+  entity?: { "@type": string; [key: string]: unknown };
+  breadcrumbs?: Breadcrumb[];
 }
 
 const {
   title,
-  description: descriptionFromProps,
-  ogImage: ogImageFromProps,
-  robotsContent: robotsContentOverride,
-  jsonLd: jsonLdOverride,
+  entity,
+  breadcrumbs,
+  robotsContent: robotsOverride,
 } = Astro.props;
-
-const effective = await getEffectiveGlobalSeo();
-const description = descriptionFromProps ?? effective.defaultDescription;
-const documentTitle = buildDocumentTitle(title, effective);
+const [effective, seo] = await Promise.all([
+  getEffectiveGlobalSeo(),
+  Astro.props.seo ?? getStaticPageSeo(Astro.url.pathname),
+]);
+const description =
+  seo?.metaDescription ||
+  Astro.props.description ||
+  effective.defaultDescription;
+const documentTitle = seo?.metaTitle || buildDocumentTitle(title, effective);
 const socialImageHref = resolveSocialImageHref(
-  ogImageFromProps,
+  seo?.ogImageUrl || Astro.props.ogImage,
   Astro.url.origin,
   Astro.site?.toString(),
   effective,
 );
-const canonicalURL = buildCanonicalForRequest({
-  pathname: Astro.url.pathname,
+const pageURL = buildCanonicalForRequest({
+  pathname: Astro.props.canonicalPath ?? Astro.url.pathname,
   site: Astro.site?.toString(),
   requestOrigin: Astro.url.origin,
   canonicalBaseUrl: effective.canonicalBaseUrl,
 });
-const jsonLd =
-  jsonLdOverride ??
-  buildPageJsonLd({
-    documentTitle,
-    pageDescription: description,
-    imageHref: socialImageHref,
-    effective,
-  });
+const canonicalURL = formatCanonicalURL(seo?.canonicalUrl || pageURL);
 const robotsContent =
-  robotsContentOverride ??
-  formatRobotsMetaContent(effective.robotsIndex, effective.robotsFollow);
+  robotsOverride ??
+  formatRobotsMetaContent(
+    effective.robotsIndex && !seo?.noindex,
+    effective.robotsFollow,
+  );
+const faq = parseFaq(seo?.faq) ?? [];
+const nodes: object[] = [];
+if (entity) {
+  nodes.push({
+    url: canonicalURL,
+    description,
+    image: socialImageHref,
+    ...entity,
+  });
+}
+if (breadcrumbs) nodes.push(breadcrumbList(breadcrumbs, pageURL));
+if (faq.length) nodes.push(faqPage(faq));
+const jsonLd = buildPageJsonLd({
+  documentTitle,
+  pageDescription: description,
+  imageHref: socialImageHref,
+  effective,
+  nodes,
+});
 ---
 
 <!doctype html>
@@ -71,6 +99,7 @@ const robotsContent =
     canonicalURL={canonicalURL}
     metaKeywords={effective.defaultKeywords}
     ogSiteName={effective.defaultTitle}
+    ogType={entity?.["@type"] === "Article" ? "article" : "website"}
     twitterCard={effective.twitterCard}
     twitterSite={effective.twitterSite}
     twitterCreator={effective.twitterCreator}
@@ -85,6 +114,28 @@ const robotsContent =
     <Header />
     <main>
       <slot />
+      {
+        faq.length > 0 && (
+          <section
+            class="content w-full max-w-4xl pb-16"
+            aria-labelledby="faq-heading"
+          >
+            <h2 id="faq-heading" class="mb-6 text-2xl font-semibold">
+              Frequently asked questions
+            </h2>
+            {faq.map(({ question, answer }) => (
+              <details class="border-t py-4 last:border-b">
+                <summary class="cursor-pointer font-semibold">
+                  {question}
+                </summary>
+                <p class="mt-3 whitespace-pre-line text-muted-foreground">
+                  {answer}
+                </p>
+              </details>
+            ))}
+          </section>
+        )
+      }
     </main>
     <Footer />
     <ScrollUp />

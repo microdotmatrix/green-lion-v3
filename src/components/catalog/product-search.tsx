@@ -1,3 +1,4 @@
+import { productPath } from "@/lib/products/slug";
 import {
   ChevronDown,
   Filter,
@@ -290,7 +291,7 @@ export default function ProductSearch({
         {filteredProducts.map((product) => (
           <article key={product.id} className="product-card">
             <a
-              href={`/products/${categorySlug}/${product.sku.toLowerCase()}`}
+              href={productPath(categorySlug, product.sku)}
               className="product-image-link"
             >
               <div className="product-image">
@@ -325,7 +326,7 @@ export default function ProductSearch({
             <div className="product-content">
               <span className="product-sku">{product.sku}</span>
               <a
-                href={`/products/${categorySlug}/${product.sku.toLowerCase()}`}
+                href={productPath(categorySlug, product.sku)}
                 className="product-name-link"
               >
                 <h4 className="product-name">{product.name}</h4>
@@ -345,7 +346,7 @@ export default function ProductSearch({
               </div>
 
               <a
-                href={`/products/${categorySlug}/${product.sku.toLowerCase()}`}
+                href={productPath(categorySlug, product.sku)}
                 className="view-details-btn"
               >
                 View Details
