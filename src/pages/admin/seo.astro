@@ -1,11 +1,17 @@
 ---
 import { AdminSeoPage } from "@/components/admin/pages/admin-seo-page";
+import { isStaticPage } from "@/lib/seo/routes";
 import AdminLayout from "@/layouts/admin.astro";
+
+const path = Astro.url.searchParams.get("page") ?? "";
 ---
 
 <AdminLayout
-  title="Global SEO"
-  description="Manage default SEO and social metadata for the public site."
+  title="SEO"
+  description="Manage site defaults and SEO for individual pages."
 >
-  <AdminSeoPage client:load />
+  <AdminSeoPage
+    client:load
+    initialPage={isStaticPage(path) ? path : undefined}
+  />
 </AdminLayout>

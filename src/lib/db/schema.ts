@@ -13,6 +13,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import { pageSeoSchema, type PageSeo } from "../seo/page-seo";
 import type { SampleStatus } from "../inbound-samples";
 
 export const user = pgTable("user", {
@@ -193,6 +194,8 @@ export const categories = pgTable("categories", {
     { onDelete: "set null" },
   ),
   displayOrder: integer("display_order").notNull().default(0),
+  seo: jsonb("seo").$type<PageSeo>(),
+  updatedAt: timestamp("updated_at").$onUpdate(() => new Date()),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -230,6 +233,7 @@ export const products = pgTable("products", {
   packagingCost: decimal("packaging_cost", { precision: 10, scale: 2 })
     .notNull()
     .default("0"),
+  seo: jsonb("seo").$type<PageSeo>(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -511,6 +515,7 @@ export const services = pgTable("services", {
   imageUrl: text("image_url"), // Custom uploaded image URL (preferred over icon)
   googleFormUrl: text("google_form_url"),
   displayOrder: integer("display_order").notNull().default(0),
+  updatedAt: timestamp("updated_at").$onUpdate(() => new Date()),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -699,6 +704,8 @@ export const blogCategories = pgTable(
       .default(sql`gen_random_uuid()`),
     name: text("name").notNull(),
     slug: text("slug").notNull().unique(),
+    seo: jsonb("seo").$type<PageSeo>(),
+    updatedAt: timestamp("updated_at").$onUpdate(() => new Date()),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [index("blog_categories_slug_idx").on(table.slug)],
@@ -728,6 +735,7 @@ export const blogPosts = pgTable(
       .$type<"draft" | "published">(),
     readTimeMinutes: integer("read_time_minutes").notNull().default(1),
     publishedAt: timestamp("published_at"),
+    seo: jsonb("seo").$type<PageSeo>(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
       .defaultNow()
@@ -771,11 +779,16 @@ export const blogPostsRelations = relations(blogPosts, ({ one }) => ({
 }));
 
 // Insert schemas
-export const insertCategorySchema = createInsertSchema(categories).omit({
+export const insertCategorySchema = createInsertSchema(categories, {
+  seo: pageSeoSchema.nullish(),
+}).omit({
   id: true,
+  updatedAt: true,
   createdAt: true,
 });
-export const insertProductSchema = createInsertSchema(products).omit({
+export const insertProductSchema = createInsertSchema(products, {
+  seo: pageSeoSchema.nullish(),
+}).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
@@ -819,6 +832,7 @@ export const insertFeedbackReplySchema = createInsertSchema(
 ).omit({ id: true, sentAt: true });
 export const insertServiceSchema = createInsertSchema(services).omit({
   id: true,
+  updatedAt: true,
   createdAt: true,
 });
 export const insertTradeshowRepSchema = createInsertSchema(tradeshowReps).omit({
@@ -847,13 +861,16 @@ export const insertProductCatalogSchema = createInsertSchema(
   createdAt: true,
   updatedAt: true,
 });
-export const insertBlogCategorySchema = createInsertSchema(blogCategories).omit(
-  {
-    id: true,
-    createdAt: true,
-  },
-);
-export const insertBlogPostSchema = createInsertSchema(blogPosts).omit({
+export const insertBlogCategorySchema = createInsertSchema(blogCategories, {
+  seo: pageSeoSchema.nullish(),
+}).omit({
+  id: true,
+  updatedAt: true,
+  createdAt: true,
+});
+export const insertBlogPostSchema = createInsertSchema(blogPosts, {
+  seo: pageSeoSchema.nullish(),
+}).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
@@ -875,6 +892,15 @@ export const teamMembers = pgTable("team_members", {
 export const insertTeamMemberSchema = createInsertSchema(teamMembers).omit({
   id: true,
   createdAt: true,
+});
+
+export const staticPageSeo = pgTable("static_page_seo", {
+  path: text("path").primaryKey(),
+  seo: jsonb("seo").$type<PageSeo>().notNull(),
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
+    .$onUpdate(() => new Date())
+    .notNull(),
 });
 
 // Singleton global SEO (single row, id = "global")

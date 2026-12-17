@@ -1,3 +1,4 @@
+import { pageSeoSchema } from "@/lib/seo/page-seo";
 import { db } from "@/lib/db";
 import { blogCategories, blogPosts } from "@/lib/db/schema";
 import { readingTimeMinutes } from "@/lib/reading-time";
@@ -24,6 +25,7 @@ const sanitizeConfig: sanitizeHtml.IOptions = {
 };
 
 const createPostSchema = z.object({
+  seo: pageSeoSchema.nullish(),
   title: z.string().min(1).max(500),
   body: z.string().min(1),
   excerpt: z.string().optional().default(""),
@@ -99,13 +101,22 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const parsed = createPostSchema.safeParse(body);
     if (!parsed.success) {
       return new Response(
-        JSON.stringify({ error: "Invalid data", details: parsed.error.flatten() }),
+        JSON.stringify({
+          error: "Invalid data",
+          details: parsed.error.flatten(),
+        }),
         { status: 400, headers: { "Content-Type": "application/json" } },
       );
     }
 
-    const { title, body: rawBody, excerpt, coverImageUrl, categoryId, status } =
-      parsed.data;
+    const {
+      title,
+      body: rawBody,
+      excerpt,
+      coverImageUrl,
+      categoryId,
+      status,
+    } = parsed.data;
 
     const slug = slugify(title, { lower: true, strict: true, trim: true });
     const cleanBody = sanitizeHtml(rawBody, sanitizeConfig);
@@ -116,12 +127,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
       .values({
         title,
         slug,
+        seo: parsed.data.seo,
         body: cleanBody,
         excerpt,
         coverImageUrl: coverImageUrl ?? null,
         categoryId: categoryId ?? null,
         authorId: locals.user.id,
         status,
+        publishedAt: status === "published" ? new Date() : null,
         readTimeMinutes: readTime,
       })
       .returning();

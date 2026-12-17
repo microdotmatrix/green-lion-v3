@@ -18,6 +18,7 @@ export const GET: APIRoute = async ({ locals }) => {
       .select({
         id: categories.id,
         name: categories.name,
+        seo: categories.seo,
         description: categories.description,
         imageUrl: categories.imageUrl,
         displayOrder: categories.displayOrder,

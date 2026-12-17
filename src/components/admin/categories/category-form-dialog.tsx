@@ -1,3 +1,5 @@
+import { PageSeoFields } from "@/components/admin/seo/page-seo-fields";
+import { pageSeoSchema } from "@/lib/seo/page-seo";
 import * as React from "react";
 
 import { ImageUpload } from "@/components/admin/image-upload";
@@ -44,6 +46,7 @@ export function CategoryFormDialog({
   React.useEffect(() => {
     if (category) {
       setFormData({
+        seo: category.seo,
         name: category.name,
         description: category.description || "",
         imageUrl: category.imageUrl || "",
@@ -59,9 +62,10 @@ export function CategoryFormDialog({
     }
   }, [category, open]);
 
+  const invalidSeo = !pageSeoSchema.safeParse(formData.seo ?? {}).success;
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (photoBusy) return;
+    if (invalidSeo || photoBusy) return;
     try {
       if (isEditing && category) {
         await updateMut.mutateAsync({ id: category.id, data: formData });
@@ -169,6 +173,10 @@ export function CategoryFormDialog({
             </p>
           </div>
 
+          <PageSeoFields
+            value={formData.seo}
+            onChange={(seo) => setFormData((prev) => ({ ...prev, seo }))}
+          />
           <ResponsiveModalFooter>
             <Button
               type="button"
@@ -178,7 +186,10 @@ export function CategoryFormDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isLoading || photoBusy}>
+            <Button
+              type="submit"
+              disabled={invalidSeo || isLoading || photoBusy}
+            >
               {photoBusy
                 ? "Finish photo editing…"
                 : isLoading

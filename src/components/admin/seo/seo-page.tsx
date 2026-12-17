@@ -19,6 +19,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { PageSeoEditor } from "./page-seo-editor";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
@@ -399,9 +401,7 @@ const SeoForm = () => {
               id="gaId"
               name="gaId"
               value={form.gaId}
-              onChange={(e) =>
-                setForm((s) => ({ ...s, gaId: e.target.value }))
-              }
+              onChange={(e) => setForm((s) => ({ ...s, gaId: e.target.value }))}
               autoComplete="off"
               placeholder="G-XXXXXXXXXX"
             />
@@ -453,8 +453,8 @@ const SeoForm = () => {
         <CardHeader>
           <CardTitle>Structured data (Organization)</CardTitle>
           <CardDescription>
-            When a name is set, JSON-LD will prefer Organization; otherwise a
-            generic Web page schema is used.
+            Use the site name and logo by default, or set the organization
+            details below.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
@@ -532,26 +532,44 @@ const SeoForm = () => {
           role="status"
           aria-live="polite"
         >
-          Changes apply to the public site on the next request; individual pages
-          (blog, etc.) can still override in their layouts later.
+          Cached pages may take time to reflect changes.
         </p>
       </div>
     </form>
   );
 };
 
-export const SeoPage = () => {
+export const SeoPage = ({ initialPage }: { initialPage?: string }) => {
   return (
     <div className="space-y-6 max-w-3xl">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Global SEO</h1>
+        <h1 className="text-3xl font-bold tracking-tight">SEO</h1>
         <p className="text-muted-foreground">
-          Defaults for page titles, descriptions, social previews, and
-          structured data. Use entity screens for product, category, team, and
-          service-specific fields when those are added.
+          Use Page SEO for static pages, including Services, and blog
+          categories. Edit products, product categories, and posts in their own
+          editors.
         </p>
       </div>
-      <SeoForm />
+      <Tabs defaultValue={initialPage ? "pages" : "global"} className="gap-5">
+        <TabsList>
+          <TabsTrigger value="global">Global SEO</TabsTrigger>
+          <TabsTrigger value="pages">Page SEO</TabsTrigger>
+        </TabsList>
+        <TabsContent
+          value="global"
+          forceMount
+          className="data-[state=inactive]:hidden"
+        >
+          <SeoForm />
+        </TabsContent>
+        <TabsContent
+          value="pages"
+          forceMount
+          className="data-[state=inactive]:hidden"
+        >
+          <PageSeoEditor initialPage={initialPage} />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };

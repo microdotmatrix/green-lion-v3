@@ -1,3 +1,5 @@
+import type { PageSeo } from "@/lib/seo/page-seo";
+
 export interface Category {
   id: string;
   name: string;
@@ -45,6 +47,7 @@ export interface ProductsResponse {
 }
 
 export interface ProductFormData {
+  seo?: PageSeo | null;
   sku: string;
   name: string;
   description: string;
@@ -58,6 +61,7 @@ export interface ProductFormData {
 }
 
 export interface ProductDetail extends Product {
+  seo?: PageSeo | null;
   pricingTiers: PricingTier[];
 }
 

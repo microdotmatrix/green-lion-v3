@@ -30,6 +30,7 @@ export const GET: APIRoute = async ({ params, locals }) => {
       .select({
         id: products.id,
         sku: products.sku,
+        seo: products.seo,
         name: products.name,
         description: products.description,
         images: products.images,

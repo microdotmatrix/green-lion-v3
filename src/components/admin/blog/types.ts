@@ -1,3 +1,5 @@
+import type { PageSeo } from "@/lib/seo/page-seo";
+
 // BlogCategory — matches blogCategories DB row
 export interface BlogCategory {
   id: string;
@@ -8,6 +10,7 @@ export interface BlogCategory {
 
 // BlogPost — matches blogPosts DB row
 export interface BlogPost {
+  seo?: PageSeo | null;
   id: string;
   title: string;
   slug: string;
@@ -38,6 +41,7 @@ export interface BlogPostsResponse {
 
 // Form data shapes for mutations
 export interface BlogPostFormData {
+  seo?: PageSeo | null;
   title: string;
   body: string; // HTML from Tiptap
   excerpt: string;

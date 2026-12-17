@@ -1,4 +1,7 @@
+import type { PageSeo } from "@/lib/seo/page-seo";
+
 export interface Category {
+  seo?: PageSeo | null;
   id: string;
   name: string;
   description: string | null;
@@ -9,6 +12,7 @@ export interface Category {
 }
 
 export interface CategoryFormData {
+  seo?: PageSeo | null;
   name: string;
   description: string;
   imageUrl: string;

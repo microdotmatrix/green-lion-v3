@@ -1,3 +1,5 @@
+import { PageSeoFields } from "@/components/admin/seo/page-seo-fields";
+import { pageSeoSchema, type PageSeo } from "@/lib/seo/page-seo";
 import { ImageUpload } from "@/components/admin/image-upload";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -91,6 +93,7 @@ function BlogEditorInner({ mode, postId }: BlogEditorProps) {
   const { createCategoryMut } = useCategoryMutations();
 
   // Form state
+  const [seo, setSeo] = React.useState<PageSeo>({});
   const [title, setTitle] = React.useState("");
   const [body, setBody] = React.useState("");
   const [excerpt, setExcerpt] = React.useState("");
@@ -107,6 +110,7 @@ function BlogEditorInner({ mode, postId }: BlogEditorProps) {
   React.useEffect(() => {
     if (mode === "edit" && existingPost && !prefilled.current) {
       prefilled.current = true;
+      setSeo(existingPost.seo ?? {});
       setTitle(existingPost.title);
       setBody(existingPost.body);
       setExcerpt(existingPost.excerpt);
@@ -116,10 +120,12 @@ function BlogEditorInner({ mode, postId }: BlogEditorProps) {
     }
   }, [mode, existingPost]);
 
+  const invalidSeo = !pageSeoSchema.safeParse(seo).success;
   const handleSave = () => {
-    if (photoBusy) return;
+    if (photoBusy || invalidSeo) return;
     const formData: BlogPostFormData = {
       title,
+      seo,
       body,
       excerpt,
       status,
@@ -167,7 +173,9 @@ function BlogEditorInner({ mode, postId }: BlogEditorProps) {
           <Button
             type="button"
             onClick={handleSave}
-            disabled={isSaving || isDeleting || photoBusy || !title.trim()}
+            disabled={
+              isSaving || isDeleting || photoBusy || !title.trim() || invalidSeo
+            }
           >
             {photoBusy
               ? "Finish photo editing…"
@@ -269,6 +277,8 @@ function BlogEditorInner({ mode, postId }: BlogEditorProps) {
           label="Cover Image"
           description="Recommended: 1200x630px, JPG or PNG"
         />
+
+        <PageSeoFields value={seo} onChange={setSeo} />
 
         <DeleteBlogDialog
           open={showDeleteDialog}

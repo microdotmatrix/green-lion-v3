@@ -1,3 +1,5 @@
+import { PageSeoFields } from "@/components/admin/seo/page-seo-fields";
+import { pageSeoSchema } from "@/lib/seo/page-seo";
 import { Plus, X } from "lucide-react";
 import * as React from "react";
 
@@ -66,6 +68,7 @@ export function ProductFormDialog({
   React.useEffect(() => {
     if (existingProduct) {
       setFormData({
+        seo: existingProduct.seo,
         sku: existingProduct.sku,
         name: existingProduct.name,
         description: existingProduct.description,
@@ -93,7 +96,7 @@ export function ProductFormDialog({
         pricingTiers: [{ minQuantity: 1, pricePerUnit: "0" }],
       });
     }
-  }, [existingProduct, productId]);
+  }, [existingProduct, productId, open]);
 
   const selectedCategoryName = React.useMemo(() => {
     if (!formData.categoryId) {
@@ -108,9 +111,10 @@ export function ProductFormDialog({
     );
   }, [categories, existingProduct?.categoryName, formData.categoryId]);
 
+  const invalidSeo = !pageSeoSchema.safeParse(formData.seo ?? {}).success;
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (photoBusy) return;
+    if (invalidSeo || photoBusy) return;
     const dataToSubmit = {
       ...formData,
       categoryId: formData.categoryId || undefined,
@@ -437,6 +441,10 @@ export function ProductFormDialog({
                   </div>
                 </div>
 
+                <PageSeoFields
+                  value={formData.seo}
+                  onChange={(seo) => setFormData((prev) => ({ ...prev, seo }))}
+                />
                 <ResponsiveModalFooter>
                   <Button
                     type="button"
@@ -446,7 +454,10 @@ export function ProductFormDialog({
                   >
                     Cancel
                   </Button>
-                  <Button type="submit" disabled={isLoading || photoBusy}>
+                  <Button
+                    type="submit"
+                    disabled={invalidSeo || isLoading || photoBusy}
+                  >
                     {photoBusy
                       ? "Finish photo editing…"
                       : isLoading
@@ -691,6 +702,10 @@ export function ProductFormDialog({
               </div>
             </div>
 
+            <PageSeoFields
+              value={formData.seo}
+              onChange={(seo) => setFormData((prev) => ({ ...prev, seo }))}
+            />
             <ResponsiveModalFooter>
               <Button
                 type="button"
@@ -700,7 +715,10 @@ export function ProductFormDialog({
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isLoading || photoBusy}>
+              <Button
+                type="submit"
+                disabled={invalidSeo || isLoading || photoBusy}
+              >
                 {photoBusy
                   ? "Finish photo editing…"
                   : isLoading

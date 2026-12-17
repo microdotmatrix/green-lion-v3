@@ -33,7 +33,16 @@ export default function ServicesPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h1 className="text-3xl font-bold tracking-tight">Services</h1>
-          <p className="text-muted-foreground">Manage company services</p>
+          <p className="text-muted-foreground">
+            Manage company services or{" "}
+            <a
+              className="underline underline-offset-4"
+              href="/admin/seo?page=/services"
+            >
+              edit SEO for the Services page
+            </a>
+            .
+          </p>
         </div>
         <Button
           className="w-full sm:w-auto"
