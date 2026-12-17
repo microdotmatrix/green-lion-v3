@@ -10,8 +10,8 @@ Disallow: /signup
 Sitemap: ${sitemapUrl.href}
 `;
 
-export const GET: APIRoute = ({ site }) => {
-  const sitemapUrl = new URL("sitemap-index.xml", site);
+export const GET: APIRoute = ({ request, site }) => {
+  const sitemapUrl = new URL("/sitemap.xml", site ?? request.url);
 
   return new Response(getRobotsTxt(sitemapUrl), {
     headers: publicCacheHeaders("text/plain; charset=utf-8", SITEMAP_CACHE),

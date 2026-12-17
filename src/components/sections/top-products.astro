@@ -5,7 +5,12 @@ import CategoryCard from "@/components/catalog/category-card.astro";
 import { count } from "drizzle-orm";
 
 const topCategories = await db
-  .select()
+  .select({
+    id: categories.id,
+    name: categories.name,
+    description: categories.description,
+    imageUrl: categories.imageUrl,
+  })
   .from(categories)
   .orderBy(categories.displayOrder, categories.name)
   .limit(6);
@@ -18,7 +23,9 @@ const productCounts = await db
   .from(products)
   .groupBy(products.categoryId);
 
-const countMap = new Map(productCounts.map((entry) => [entry.categoryId, entry.count]));
+const countMap = new Map(
+  productCounts.map((entry) => [entry.categoryId, entry.count]),
+);
 
 function slugify(name: string): string {
   return name
@@ -34,8 +41,8 @@ function slugify(name: string): string {
       <p class="top-products-kicker">Featured Catalog</p>
       <h2 class="accent-underline">Top Products</h2>
       <p class="top-products-description">
-        Explore our leading product categories and jump into the full catalog for
-        more options, specifications, and customization details.
+        Explore our leading product categories and jump into the full catalog
+        for more options, specifications, and customization details.
       </p>
     </div>
 
@@ -58,7 +65,9 @@ function slugify(name: string): string {
     ) : (
       <div class="top-products-empty">
         <p>No product categories available yet.</p>
-        <a href="/products" class="top-products-link">Browse Products</a>
+        <a href="/products" class="top-products-link">
+          Browse Products
+        </a>
       </div>
     )
   }

@@ -5,6 +5,7 @@ import { AdminLayout } from "@/components/admin/admin-layout";
 import { TailwindIndicator } from "@/components/elements/tailwind-indicator.tsx";
 import { Toaster } from "@/components/ui/sonner";
 import Meta from "@/components/layout/meta.astro";
+import { getPageColumns } from "@/lib/seo/storage";
 import UploadSSR from "@/components/providers/upload-ssr.astro";
 import {
   buildAdminPageTitle,
@@ -44,6 +45,10 @@ const adminUser = {
   image: user.image,
 };
 
+const pendingMigration =
+  /^\/admin\/(seo|products|categories|services|blog)(\/|$)/.test(
+    Astro.url.pathname,
+  ) && !(await getPageColumns()).ready;
 const effective = await getEffectiveGlobalSeo();
 const pageTitle = buildAdminPageTitle(title, effective);
 const social = resolveSocialImageHref(
@@ -83,6 +88,17 @@ const jsonLd = buildPageJsonLd({
   <UploadSSR />
   <body class="bg-zinc-950 text-zinc-50 antialiased">
     <AdminLayout client:load user={adminUser}>
+      {
+        pendingMigration && (
+          <p
+            role="status"
+            class="mb-5 rounded-lg border border-amber-700/60 bg-amber-950/40 p-3 text-sm text-amber-100"
+          >
+            Page SEO, products, categories, services and posts are read-only
+            until the page SEO database migration runs.
+          </p>
+        )
+      }
       <slot />
     </AdminLayout>
     <Toaster client:load />

@@ -1,3 +1,5 @@
+import { getPageColumns } from "@/lib/seo/storage";
+import { pageSeoSchema } from "@/lib/seo/page-seo";
 import { db } from "@/lib/db";
 import { blogPosts } from "@/lib/db/schema";
 import { readingTimeMinutes } from "@/lib/reading-time";
@@ -23,6 +25,7 @@ const sanitizeConfig: sanitizeHtml.IOptions = {
 };
 
 const updatePostSchema = z.object({
+  seo: pageSeoSchema.nullish(),
   title: z.string().min(1).max(500).optional(),
   body: z.string().min(1).optional(),
   excerpt: z.string().optional(),
@@ -48,7 +51,7 @@ export const GET: APIRoute = async ({ params, locals }) => {
     }
 
     const [post] = await db
-      .select()
+      .select((await getPageColumns()).posts)
       .from(blogPosts)
       .where(eq(blogPosts.id, id));
 
@@ -117,6 +120,7 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
 
     const updates: Record<string, unknown> = {};
 
+    if (parsed.data.seo !== undefined) updates.seo = parsed.data.seo;
     if (parsed.data.title !== undefined) {
       updates.title = parsed.data.title;
       // Do NOT regenerate slug on PUT

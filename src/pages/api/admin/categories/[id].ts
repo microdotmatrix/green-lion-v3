@@ -1,3 +1,4 @@
+import { getPageColumns } from "@/lib/seo/storage";
 import { db } from "@/lib/db";
 import { categories, insertCategorySchema } from "@/lib/db/schema";
 import type { APIRoute } from "astro";
@@ -22,7 +23,7 @@ export const GET: APIRoute = async ({ params, locals }) => {
 
   try {
     const [category] = await db
-      .select()
+      .select((await getPageColumns()).categories)
       .from(categories)
       .where(eq(categories.id, id));
 

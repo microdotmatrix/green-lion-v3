@@ -1,3 +1,4 @@
+import { getPageColumns } from "@/lib/seo/storage";
 import { db } from "@/lib/db";
 import {
   categories,
@@ -30,6 +31,7 @@ export const GET: APIRoute = async ({ params, locals }) => {
       .select({
         id: products.id,
         sku: products.sku,
+        seo: (await getPageColumns()).products.seo,
         name: products.name,
         description: products.description,
         images: products.images,

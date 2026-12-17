@@ -1,3 +1,4 @@
+import { getPageColumns } from "@/lib/seo/storage";
 import { auth } from "@/lib/auth";
 import { defineMiddleware } from "astro:middleware";
 
@@ -51,6 +52,20 @@ export const onRequest = defineMiddleware(async (context, next) => {
         status: 403,
         headers: { "Content-Type": "application/json" },
       });
+    }
+
+    // Older databases can preview these screens but cannot persist the new columns.
+    if (
+      !["GET", "HEAD", "OPTIONS"].includes(context.request.method) &&
+      /^\/api\/admin\/(products|categories|services|blog-posts|blog-categories|page-seo)(\/|$)/.test(
+        pathname,
+      ) &&
+      !(await getPageColumns()).ready
+    ) {
+      return Response.json(
+        { error: "Saving content requires the page SEO database migration." },
+        { status: 503, headers: { "Cache-Control": "no-store" } },
+      );
     }
   }
 

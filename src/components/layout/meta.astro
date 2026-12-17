@@ -1,6 +1,7 @@
 ---
 // Global head element with meta tags, structured data, and scripts
 
+import { serializeJsonLd } from "@/lib/seo/structured-data";
 import { formatCanonicalURL } from "@/lib/utils";
 import { SITE } from "@/lib/config";
 import Fonts from "./fonts.astro";
@@ -19,6 +20,7 @@ export interface Props {
   canonicalURL?: string | URL;
   metaKeywords?: string;
   ogSiteName?: string;
+  ogType?: "article" | "website";
   /** twitter:card: summary, summary_large_image, app, player */
   twitterCard?: string;
   /** without @, we prefix @ for twitter: meta when it looks like a handle */
@@ -50,6 +52,7 @@ const {
   ),
   metaKeywords = "",
   ogSiteName = SITE.title,
+  ogType = "website",
   twitterCard = "summary_large_image",
   twitterSite = "",
   twitterCreator = "",
@@ -133,7 +136,7 @@ const structuredData = jsonLdProp ?? {
     includeOpenGraph && (
       <>
         <meta property="og:site_name" content={ogSiteName} />
-        <meta property="og:type" content="website" />
+        <meta property="og:type" content={ogType} />
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
         <meta property="og:url" content={formatCanonicalURL(canonicalURL)} />
@@ -163,7 +166,7 @@ const structuredData = jsonLdProp ?? {
   <script
     is:inline
     type="application/ld+json"
-    set:html={JSON.stringify(structuredData)}
+    set:html={serializeJsonLd(structuredData)}
   />
 
   <!-- Check if user has dark mode enabled from a previous visit -->

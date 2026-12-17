@@ -206,10 +206,24 @@ export type PageJsonLdOptions = {
   pageDescription: string;
   imageHref: string;
   effective: EffectiveGlobalSeo;
+  nodes?: object[];
 };
 
 export function buildPageJsonLd(options: PageJsonLdOptions): object {
-  const { documentTitle, pageDescription, imageHref, effective } = options;
+  const {
+    documentTitle,
+    pageDescription,
+    imageHref,
+    effective,
+    nodes = [],
+  } = options;
+  const page = {
+    "@type": "WebPage",
+    name: documentTitle,
+    description: pageDescription,
+    image: imageHref,
+  };
+  const graph: object[] = [page, ...nodes];
 
   if (effective.organizationName) {
     const org: Record<string, unknown> = {
@@ -223,16 +237,10 @@ export function buildPageJsonLd(options: PageJsonLdOptions): object {
         org.url = effective.organizationUrl;
       }
     }
-    // Prefer an explicit logo URL; otherwise fall back to the (already
-    // absolute) social image so the Organization node is always complete.
-    const logoCandidate = effective.organizationLogoUrl || imageHref;
-    if (logoCandidate) {
-      try {
-        org.logo = new URL(logoCandidate).href;
-      } catch {
-        org.logo = logoCandidate;
-      }
-    }
+    // Product photos and post covers are not organization logos.
+    org.logo =
+      effective.organizationLogoUrl ||
+      new URL("/android-chrome-512x512.png", SITE.website).href;
     if (effective.sameAs.length) {
       org.sameAs = effective.sameAs
         .map((u) => {
@@ -244,32 +252,10 @@ export function buildPageJsonLd(options: PageJsonLdOptions): object {
         })
         .filter(Boolean);
     }
-    return {
-      "@context": "https://schema.org",
-      "@graph": [
-        org,
-        {
-          "@type": "WebPage",
-          name: documentTitle,
-          description: pageDescription,
-          image: imageHref,
-        },
-      ],
-    };
+    graph.unshift(org);
   }
 
-  return {
-    "@context": "https://schema.org",
-    "@type": "WebPage",
-    name: documentTitle,
-    description: pageDescription,
-    image: imageHref,
-    author: {
-      "@type": "Person",
-      name: effective.author,
-      url: effective.profile,
-    },
-  };
+  return { "@context": "https://schema.org", "@graph": graph };
 }
 
 export function buildAdminPageTitle(

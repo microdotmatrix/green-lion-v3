@@ -1,3 +1,4 @@
+import { getPageColumns } from "@/lib/seo/storage";
 import { db } from "@/lib/db";
 import { insertServiceSchema, services } from "@/lib/db/schema";
 import type { APIRoute } from "astro";
@@ -13,7 +14,7 @@ export const GET: APIRoute = async ({ locals }) => {
 
   try {
     const items = await db
-      .select()
+      .select((await getPageColumns()).services)
       .from(services)
       .orderBy(services.displayOrder, desc(services.createdAt));
     return new Response(JSON.stringify(items), {

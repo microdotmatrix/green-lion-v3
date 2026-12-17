@@ -1,6 +1,8 @@
 ---
+import { getPageColumns } from "@/lib/seo/storage";
 import Layout from "@/layouts/default.astro";
 import { resolveBlogExcerpt } from "@/lib/blog-excerpt";
+import { SITE } from "@/lib/config";
 import { db } from "@/lib/db";
 import { blogPosts, blogCategories, user } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
@@ -14,6 +16,9 @@ const [post] = await db
   .select({
     id: blogPosts.id,
     title: blogPosts.title,
+    seo: (await getPageColumns()).posts.seo,
+    updatedAt: blogPosts.updatedAt,
+    createdAt: blogPosts.createdAt,
     slug: blogPosts.slug,
     body: blogPosts.body,
     excerpt: blogPosts.excerpt,
@@ -42,6 +47,17 @@ const excerpt = resolveBlogExcerpt(post.excerpt, post.body);
 ---
 
 <Layout
+  seo={post.seo}
+  entity={{
+    "@type": "Article",
+    headline: post.title,
+    datePublished: (post.publishedAt ?? post.createdAt).toISOString(),
+    dateModified: post.updatedAt.toISOString(),
+    author: post.authorName
+      ? { "@type": "Person", name: post.authorName }
+      : { "@type": "Organization", name: SITE.title },
+    publisher: { "@type": "Organization", name: SITE.title },
+  }}
   title={post.title}
   description={excerpt}
   ogImage={post.coverImageUrl ?? undefined}
@@ -68,7 +84,7 @@ const excerpt = resolveBlogExcerpt(post.excerpt, post.body);
     <h1 class="post-title">{post.title}</h1>
 
     <PostMeta
-      publishedAt={post.publishedAt}
+      publishedAt={post.publishedAt ?? post.createdAt}
       readTime={readTime}
       authorName={post.authorName}
       class="post-byline"

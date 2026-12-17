@@ -7,3 +7,7 @@ export function categoryNameToSlug(name: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
 }
+
+export function productPath(categorySlug: string, sku: string) {
+  return `/products/${categorySlug}/${encodeURIComponent(sku.toLowerCase())}`;
+}
