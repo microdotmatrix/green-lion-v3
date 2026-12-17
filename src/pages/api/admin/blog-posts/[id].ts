@@ -1,3 +1,4 @@
+import { getPageColumns } from "@/lib/seo/storage";
 import { pageSeoSchema } from "@/lib/seo/page-seo";
 import { db } from "@/lib/db";
 import { blogPosts } from "@/lib/db/schema";
@@ -50,7 +51,7 @@ export const GET: APIRoute = async ({ params, locals }) => {
     }
 
     const [post] = await db
-      .select()
+      .select((await getPageColumns()).posts)
       .from(blogPosts)
       .where(eq(blogPosts.id, id));
 

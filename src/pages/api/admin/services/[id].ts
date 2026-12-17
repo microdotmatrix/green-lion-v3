@@ -1,3 +1,4 @@
+import { getPageColumns } from "@/lib/seo/storage";
 import { db } from "@/lib/db";
 import { insertServiceSchema, services } from "@/lib/db/schema";
 import type { APIRoute } from "astro";
@@ -18,7 +19,10 @@ export const GET: APIRoute = async ({ params, locals }) => {
     });
 
   try {
-    const [item] = await db.select().from(services).where(eq(services.id, id));
+    const [item] = await db
+      .select((await getPageColumns()).services)
+      .from(services)
+      .where(eq(services.id, id));
     if (!item)
       return new Response(JSON.stringify({ error: "Not found" }), {
         status: 404,

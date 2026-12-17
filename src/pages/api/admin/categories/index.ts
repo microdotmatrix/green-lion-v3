@@ -1,3 +1,4 @@
+import { getPageColumns } from "@/lib/seo/storage";
 import { db } from "@/lib/db";
 import { categories, insertCategorySchema, products } from "@/lib/db/schema";
 import type { APIRoute } from "astro";
@@ -18,7 +19,7 @@ export const GET: APIRoute = async ({ locals }) => {
       .select({
         id: categories.id,
         name: categories.name,
-        seo: categories.seo,
+        seo: (await getPageColumns()).categories.seo,
         description: categories.description,
         imageUrl: categories.imageUrl,
         displayOrder: categories.displayOrder,

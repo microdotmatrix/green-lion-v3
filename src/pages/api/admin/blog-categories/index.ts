@@ -1,3 +1,4 @@
+import { getPageColumns } from "@/lib/seo/storage";
 import { db } from "@/lib/db";
 import { blogCategories } from "@/lib/db/schema";
 import type { APIRoute } from "astro";
@@ -18,7 +19,7 @@ export const GET: APIRoute = async ({ locals }) => {
   }
   try {
     const categories = await db
-      .select()
+      .select((await getPageColumns()).blogCategories)
       .from(blogCategories)
       .orderBy(asc(blogCategories.name));
     return new Response(JSON.stringify(categories), {
@@ -46,7 +47,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const parsed = createCategorySchema.safeParse(body);
     if (!parsed.success) {
       return new Response(
-        JSON.stringify({ error: "Invalid data", details: parsed.error.flatten() }),
+        JSON.stringify({
+          error: "Invalid data",
+          details: parsed.error.flatten(),
+        }),
         { status: 400, headers: { "Content-Type": "application/json" } },
       );
     }

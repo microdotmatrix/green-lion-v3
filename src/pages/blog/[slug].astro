@@ -1,4 +1,5 @@
 ---
+import { getPageColumns } from "@/lib/seo/storage";
 import Layout from "@/layouts/default.astro";
 import { resolveBlogExcerpt } from "@/lib/blog-excerpt";
 import { SITE } from "@/lib/config";
@@ -15,7 +16,7 @@ const [post] = await db
   .select({
     id: blogPosts.id,
     title: blogPosts.title,
-    seo: blogPosts.seo,
+    seo: (await getPageColumns()).posts.seo,
     updatedAt: blogPosts.updatedAt,
     createdAt: blogPosts.createdAt,
     slug: blogPosts.slug,

@@ -86,7 +86,6 @@ test(
       ('two','Legacy','legacy',null,null,'<p>Text</p>','Legacy','published',null,'2026-02-02'),
       ('draft','Draft','draft','empty',null,'<p>Draft</p>','Draft','draft',null,'2026-05-01');
   `);
-    await migrate("0013_page_seo");
 
     Object.assign(process.env, {
       SITE_URL: site,
@@ -96,16 +95,18 @@ test(
       RESEND_API_KEY: "re_offline",
     });
     const { default: config } = await import("../astro.config.mjs");
-    server = await dev({
-      ...config,
-      configFile: false,
-      adapter: undefined,
-      site,
-      logLevel: "error",
-      server: { host: "127.0.0.1", port: 0, open: false },
-      vite: { ...config.vite, plugins: [fixtures, ...config.vite.plugins] },
-    });
-    const origin = `http://127.0.0.1:${server.address.port}`;
+    const start = () =>
+      dev({
+        ...config,
+        configFile: false,
+        adapter: undefined,
+        site,
+        logLevel: "error",
+        server: { host: "127.0.0.1", port: 0, open: false },
+        vite: { ...config.vite, plugins: [fixtures, ...config.vite.plugins] },
+      });
+    server = await start();
+    let origin = `http://127.0.0.1:${server.address.port}`;
     function request(path, { body, role, method } = {}) {
       return fetch(origin + path, {
         method: method ?? (body ? "PUT" : "GET"),
@@ -125,6 +126,42 @@ test(
     }
     const put = (path, body) =>
       request("/api/admin/" + path, { role: "approved", body });
+    await t.test(
+      "unmigrated previews serve public defaults and block unavailable saves",
+      async () => {
+        const xml = await html("/sitemap.xml");
+        const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)];
+        assert.equal(urls.length, 13);
+        for (const [, url] of urls) {
+          const text = await html(new URL(url).pathname);
+          assert.ok(text.includes(`rel="canonical" href="${url}"`));
+        }
+        for (const endpoint of [
+          "page-seo",
+          "products/sample",
+          "categories",
+          "categories/widgets",
+          "services",
+          "services/cnc",
+          "blog-posts/one",
+          "blog-categories",
+        ]) {
+          const response = await request("/api/admin/" + endpoint, {
+            role: "approved",
+          });
+          assert.ok(response.ok, endpoint);
+          await response.json();
+        }
+        assert.equal((await put("products/sample", { seo })).status, 503);
+        assert.equal((await put("page-seo", { path: "/", seo })).status, 503);
+      },
+    );
+
+    await server.stop();
+    await migrate("0013_page_seo");
+    server = await start();
+    origin = `http://127.0.0.1:${server.address.port}`;
+
     const graph = (text) =>
       JSON.parse(
         text.match(

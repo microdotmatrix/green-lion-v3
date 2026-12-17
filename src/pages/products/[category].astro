@@ -1,4 +1,5 @@
 ---
+import { getPageColumns } from "@/lib/seo/storage";
 import ProductSearch from "@/components/catalog/product-search.tsx";
 import Layout from "@/layouts/default.astro";
 import { buttonVariants } from "@/components/ui/button";
@@ -20,7 +21,7 @@ import { eq, inArray, sql } from "drizzle-orm";
 const slug = Astro.params.category as string;
 
 const [categoryData] = await db
-  .select()
+  .select((await getPageColumns()).categories)
   .from(categories)
   .then((rows) => rows.filter((c) => categoryNameToSlug(c.name) === slug));
 

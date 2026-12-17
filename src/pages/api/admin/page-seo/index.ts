@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { blogCategories, staticPageSeo } from "@/lib/db/schema";
 import { pageSeoSchema } from "@/lib/seo/page-seo";
 import { isStaticPage, staticPages } from "@/lib/seo/routes";
+import { getPageColumns } from "@/lib/seo/storage";
 import { invalidateStaticPageSeo } from "@/lib/seo/static-pages";
 
 const json = (data: unknown, status = 200) =>
@@ -19,9 +20,13 @@ export const GET: APIRoute = async ({ locals }) => {
     return json({ error: "Unauthorized" }, 401);
   if (!locals.user.approved) return json({ error: "Approval required" }, 403);
 
+  const columns = await getPageColumns();
   const [pages, categories] = await Promise.all([
-    db.select().from(staticPageSeo),
-    db.select().from(blogCategories).orderBy(blogCategories.name),
+    columns.ready ? db.select().from(staticPageSeo) : [],
+    db
+      .select(columns.blogCategories)
+      .from(blogCategories)
+      .orderBy(blogCategories.name),
   ]);
   return json([
     ...Object.entries(staticPages).map(([path, label]) => ({

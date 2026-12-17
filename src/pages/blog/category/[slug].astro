@@ -1,4 +1,5 @@
 ---
+import { getPageColumns } from "@/lib/seo/storage";
 import Layout from "@/layouts/default.astro";
 import BlogPostCard from "@/components/blog/blog-post-card.astro";
 import BlogFeaturedPost from "@/components/blog/blog-featured-post.astro";
@@ -12,7 +13,7 @@ import { setPublicPageCache } from "@/lib/http/cache";
 const { slug } = Astro.params;
 
 const [category] = await db
-  .select()
+  .select((await getPageColumns()).blogCategories)
   .from(blogCategories)
   .where(eq(blogCategories.slug, slug!))
   .limit(1);

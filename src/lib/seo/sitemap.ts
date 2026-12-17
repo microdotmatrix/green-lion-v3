@@ -1,3 +1,4 @@
+import { getPageColumns } from "@/lib/seo/storage";
 import { db } from "@/lib/db";
 import {
   blogCategories,
@@ -7,7 +8,6 @@ import {
   productCatalogs,
   products,
   services,
-  staticPageSeo,
   teamMembers,
   testimonials,
 } from "@/lib/db/schema";
@@ -16,6 +16,7 @@ import { formatCanonicalURL } from "@/lib/utils";
 import { eq, max } from "drizzle-orm";
 import { getEffectiveGlobalSeo, buildCanonicalForRequest } from "./global-seo";
 import type { PageSeo } from "./page-seo";
+import { getStaticPageRows } from "./static-pages";
 import { staticPages } from "./routes";
 
 export interface SitemapEntry {
@@ -97,8 +98,9 @@ export async function getPublicSitemapEntries(
     canonicalBaseUrl: effective.canonicalBaseUrl,
   });
 
+  const columns = await getPageColumns();
+  const pages = await getStaticPageRows();
   const [
-    pages,
     categoryRows,
     productRows,
     serviceDates,
@@ -109,20 +111,19 @@ export async function getPublicSitemapEntries(
     clients,
     reviews,
   ] = await db.batch([
-    db.select().from(staticPageSeo),
     db
       .select({
         name: categories.name,
-        seo: categories.seo,
+        seo: columns.categories.seo,
         createdAt: categories.createdAt,
-        updatedAt: categories.updatedAt,
+        updatedAt: columns.categories.updatedAt,
       })
       .from(categories)
       .orderBy(categories.displayOrder, categories.name),
     db
       .select({
         sku: products.sku,
-        seo: products.seo,
+        seo: columns.products.seo,
         updatedAt: products.updatedAt,
         categoryName: categories.name,
       })
@@ -132,13 +133,13 @@ export async function getPublicSitemapEntries(
     db
       .select({
         createdAt: max(services.createdAt),
-        updatedAt: max(services.updatedAt),
+        updatedAt: max(columns.services.updatedAt),
       })
       .from(services),
     db
       .select({
         slug: blogPosts.slug,
-        seo: blogPosts.seo,
+        seo: columns.posts.seo,
         categoryId: blogPosts.categoryId,
         updatedAt: blogPosts.updatedAt,
         publishedAt: blogPosts.publishedAt,
@@ -146,7 +147,10 @@ export async function getPublicSitemapEntries(
       .from(blogPosts)
       .where(eq(blogPosts.status, "published"))
       .orderBy(blogPosts.publishedAt),
-    db.select().from(blogCategories).orderBy(blogCategories.slug),
+    db
+      .select(columns.blogCategories)
+      .from(blogCategories)
+      .orderBy(blogCategories.slug),
     db
       .select({ date: max(productCatalogs.updatedAt) })
       .from(productCatalogs)

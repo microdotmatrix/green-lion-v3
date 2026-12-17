@@ -30,6 +30,8 @@ The page shows the questions and answers below the main content and uses the sam
 
 Run `node --test tests/seo.test.mjs` to check the routes, admin saves and sitemap against a temporary database. This test needs no live credentials.
 
-The branch requires the additive migration in `drizzle/0013_page_seo.sql`. Apply it to the review database before using the branch with that database, and to the production database before deploying the reviewed code. Existing content inherits its current defaults.
+Public previews work before the database migration. Pages use existing defaults. The affected content editors show a notice and block saves until the database is ready.
+
+Apply the additive migration in `drizzle/0013_page_seo.sql` to the review database to test editing, and to production before deploying the approved code. Refresh after a minute if the notice remains. Existing content keeps its defaults.
 
 The sitemap combines database timestamps with the last Git change to each static route. Builds without Git history use the source file timestamp. Keep the public static route list in `src/lib/seo/routes.ts` current when adding or removing pages.
