@@ -5,14 +5,12 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-// Utility function to format canonical URL
+// Canonical URL in the same form as the sitemap and the site's own links:
+// no trailing slash (the home page stays "/"). A trailing-slash canonical made
+// Google treat every sitemap URL as a duplicate ("Alternate page with proper
+// canonical tag" in Search Console).
 export function formatCanonicalURL(url: string | URL) {
-  let path = url.toString();
-  const hasQueryParams = path.includes("?");
-  // If there are query params, make sure the URL has no trailing slash
-  if (hasQueryParams) {
-    path = path.replace(/\/(?=\?)/, "");
-  }
-  // otherwise, canonical URL always has a trailing slash
-  return path.replace(/\/?$/, hasQueryParams ? "" : "/");
+  const u = new URL(url.toString());
+  if (u.pathname.length > 1) u.pathname = u.pathname.replace(/\/+$/, "");
+  return u.toString();
 }
