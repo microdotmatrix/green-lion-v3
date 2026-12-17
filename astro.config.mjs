@@ -52,6 +52,12 @@ export default defineConfig({
 				context: "server",
 				access: "secret",
 			}),
+			// Bearer token Perennial (the blog tool) sends to /api/perennial/v1. Unset = 401.
+			PERENNIAL_API_TOKEN: envField.string({
+				context: "server",
+				access: "secret",
+				optional: true,
+			}),
 			SITE_URL: envField.string({
 				context: "client",
 				access: "public",
